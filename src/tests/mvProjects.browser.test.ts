@@ -31,6 +31,23 @@ try{
     mv.useMVStore.getState().setLyrTrackVisible(false);
     const a=await p.saveMVProject('Song A');
     const b=await p.newMVProject('Song B');
+    // Simulate an older/partially indexed browser database where snapshots
+    // exist but the summaries index is empty. Listing must recover both.
+    const db=await new Promise<IDBDatabase>((resolve,reject)=>{
+      const request=indexedDB.open('JoelizerMVProjects',2);
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error);
+    });
+    await new Promise<void>((resolve,reject)=>{
+      const tx=db.transaction(['summaries'],'readwrite');
+      tx.objectStore('summaries').clear();
+      tx.oncomplete=()=>resolve();
+      tx.onerror=()=>reject(tx.error);
+      tx.onabort=()=>reject(tx.error);
+    });
+    db.close();
+    const recovered=await p.listMVProjects();
+    if(!recovered.some((x:{id:string})=>x.id===a.id)||!recovered.some((x:{id:string})=>x.id===b.id))throw new Error('Saved project snapshots were not recovered from the summaries index');
     if(mv.useMVStore.getState().timelineClips.length||main.useStore.getState().lyricsSettings.lines.length)throw new Error('New workspace is not blank');
     main.useStore.getState().updateLyricsSettings({lines:[{id:'line-b',text:'Song B',startTime:0,endTime:1}]});
     await p.openMVProject(a.id);
