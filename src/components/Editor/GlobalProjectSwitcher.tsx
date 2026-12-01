@@ -15,14 +15,21 @@ export function GlobalProjectSwitcher() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [loadingProjects, setLoadingProjects] = useState(false);
   const [dialog, setDialog] = useState<'new' | 'copy' | null>(null);
   const [name, setName] = useState('');
   const rootRef = useRef<HTMLDivElement>(null);
 
   const refresh = useCallback(async () => {
-    const items = await listMVProjects();
-    setProjects(items);
-    setActiveId(activeMVProjectId());
+    setLoadingProjects(true);
+    try {
+      const items = await listMVProjects();
+      setProjects(items);
+      setActiveId(activeMVProjectId());
+      setError('');
+    } finally {
+      setLoadingProjects(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -76,7 +83,11 @@ export function GlobalProjectSwitcher() {
   return <>
     <div ref={rootRef} className="relative shrink-0">
       <button type="button" disabled={busy} aria-label="Switch project" aria-haspopup="menu"
-        aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}
+        aria-expanded={menuOpen} onClick={() => {
+          const next = !menuOpen;
+          setMenuOpen(next);
+          if (next) refresh().catch(e => setError(e instanceof Error ? e.message : String(e)));
+        }}
         className="group flex h-8 max-w-[190px] min-w-[112px] items-center gap-2 rounded-lg border border-[#303b47] bg-[#141b22] px-2.5 text-left text-[11px] text-[#e5ebf1] transition-colors hover:border-emerald-600/60 hover:bg-[#1a252b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
         {busy ? <Loader2 size={13} className="shrink-0 animate-spin text-emerald-400"/> : <FolderOpen size={13} className="shrink-0 text-emerald-400"/>}
         <span className="min-w-0 flex-1 truncate font-semibold">{active?.name || 'Projects'}</span>
@@ -89,7 +100,9 @@ export function GlobalProjectSwitcher() {
           <span className="text-[10px] text-slate-500">{projects.length}</span>
         </div>
         <div className="max-h-[min(48vh,360px)] space-y-0.5 overflow-y-auto overscroll-contain">
-          {projects.length === 0 && <p className="px-2 py-4 text-center text-xs text-slate-500">No saved projects yet.</p>}
+          {loadingProjects && <p className="px-2 py-3 text-center text-xs text-slate-400">Loading saved projects…</p>}
+          {!loadingProjects && error && <div className="px-2 py-2"><p role="alert" className="break-words text-xs text-red-300">{error}</p><button type="button" className="mt-2 text-xs text-emerald-300 hover:text-emerald-200" onClick={() => refresh().catch(e => setError(e instanceof Error ? e.message : String(e)))}>Try again</button></div>}
+          {!loadingProjects && !error && projects.length === 0 && <p className="px-2 py-4 text-center text-xs text-slate-500">No saved projects in this browser yet.</p>}
           {projects.map(project => <button type="button" role="menuitem" key={project.id}
             disabled={busy || project.id === activeId}
             onClick={() => { setMenuOpen(false); void run(() => openMVProject(project.id, true)); }}
@@ -115,7 +128,6 @@ export function GlobalProjectSwitcher() {
         </button>
       </div>}
     </div>
-    {error && <span role="alert" className="sr-only">{error}</span>}
     <Dialog.Root open={!!dialog} onOpenChange={open => { if (!open && !busy) setDialog(null); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[400] bg-black/60"/>

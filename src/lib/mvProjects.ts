@@ -34,8 +34,12 @@ export const activeMVProjectId=()=>currentProjectId;
 if(typeof window!=='undefined')window.addEventListener('mv-workspace-cleared',()=>{currentProjectId=null;});
 async function dbOpen():Promise<IDBDatabase>{
   return new Promise((resolve,reject)=>{
-    const request=indexedDB.open(DB,1);
-    request.onupgradeneeded=()=>{const db=request.result;db.createObjectStore('projects',{keyPath:'summary.id'});db.createObjectStore('summaries',{keyPath:'id'});};
+    const request=indexedDB.open(DB,2);
+    request.onupgradeneeded=()=>{
+      const db=request.result;
+      if(!db.objectStoreNames.contains('projects'))db.createObjectStore('projects',{keyPath:'summary.id'});
+      if(!db.objectStoreNames.contains('summaries'))db.createObjectStore('summaries',{keyPath:'id'});
+    };
     request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Cannot open project storage.'));
     request.onblocked=()=>reject(new Error('Project storage is blocked by another tab.'));
   });
@@ -51,7 +55,19 @@ async function transaction<T>(stores:string[],mode:IDBTransactionMode,run:(tx:ID
   });}finally{db.close();}
 }
 export async function listMVProjects():Promise<MVProjectSummary[]>{
-  const items=await transaction<MVProjectSummary[]>(['summaries'],'readonly',tx=>tx.objectStore('summaries').getAll());
+  // The full project snapshots are the source of truth. The summaries store
+  // is only an index for fast listing, so rebuild it from snapshots to recover
+  // projects created before the global switcher or after an interrupted save.
+  const snapshots=await transaction<SavedMVProject[]>(['projects'],'readonly',tx=>tx.objectStore('projects').getAll());
+  const items=snapshots
+    .filter(project=>project?.version===1&&project.summary?.id&&project.summary.name)
+    .map(project=>project.summary);
+  if(items.length){
+    await transaction(['summaries'],'readwrite',tx=>{
+      const store=tx.objectStore('summaries');
+      for(const summary of items)store.put(summary);
+    });
+  }
   return items.sort((a,b)=>b.updatedAt-a.updatedAt);
 }
 async function readProject(id:string){
