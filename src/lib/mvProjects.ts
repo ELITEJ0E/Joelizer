@@ -129,7 +129,9 @@ async function save(name:string,id:string|null=currentProjectId){
   const summary:MVProjectSummary={id:id||crypto.randomUUID(),name,createdAt:prev?.summary.createdAt??Date.now(),updatedAt:Date.now(),
     clips:raw.mv.timelineClips.length,media:raw.mv.videoAssets.length,song:raw.track?.name||'No soundtrack',
     duration:Math.max(raw.main.audioDuration/(raw.mv.soundtrackSpeed||1),...raw.mv.timelineClips.map(c=>c.endTime),0)};
-  await putProject({version:1,summary,...encoded});currentProjectId=summary.id;return summary;
+  await putProject({version:1,summary,...encoded});currentProjectId=summary.id;
+  if(typeof window!=='undefined')window.dispatchEvent(new Event('mv-project-saved'));
+  return summary;
 }
 async function checkpoint(){
   if(currentProjectId){const p=await readProject(currentProjectId);await save(p.summary.name);}

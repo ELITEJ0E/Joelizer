@@ -6,6 +6,7 @@ import {
 import { cn } from '../../lib/utils';
 import { StudioButton } from '../ui/StudioButton';
 import { AudioSourceModal } from '../Audio/AudioSourceModal';
+import { GlobalProjectSwitcher } from './GlobalProjectSwitcher';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 interface TopBarProps {
@@ -106,6 +107,8 @@ export function TopBar({ onExport, onOpenAudioModal, onOpenShortcutsModal }: Top
             </span>
           </div>
         </div>
+
+        <GlobalProjectSwitcher />
 
         <div className="h-4 w-[1px] bg-[#232933] hidden xs:block" />
 

@@ -1,0 +1,122 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import * as Dialog from '@radix-ui/react-dialog';
+import { Check, ChevronDown, FolderOpen, Loader2, Plus, Save, Copy, Music2 } from 'lucide-react';
+import {
+  activeMVProjectId, listMVProjects, saveMVProject, newMVProject,
+  openMVProject, suggestedMVProjectName, type MVProjectSummary
+} from '../../lib/mvProjects';
+
+const item = 'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-slate-200 outline-none transition-colors hover:bg-[#26313b] focus:bg-[#26313b] disabled:opacity-50';
+const action = 'inline-flex items-center justify-center gap-1.5 rounded-md border border-[#34404c] bg-[#161d25] px-2.5 py-2 text-[11px] font-medium text-slate-200 hover:bg-[#222d38] disabled:opacity-50';
+
+export function GlobalProjectSwitcher() {
+  const [projects, setProjects] = useState<MVProjectSummary[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(activeMVProjectId());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [dialog, setDialog] = useState<'new' | 'copy' | null>(null);
+  const [name, setName] = useState('');
+
+  const refresh = useCallback(async () => {
+    const [items] = await Promise.all([listMVProjects()]);
+    setProjects(items);
+    setActiveId(activeMVProjectId());
+  }, []);
+
+  useEffect(() => {
+    refresh().catch(e => setError(e instanceof Error ? e.message : String(e)));
+    const sync = () => refresh().catch(e => setError(e instanceof Error ? e.message : String(e)));
+    window.addEventListener('mv-workspace-switched', sync);
+    window.addEventListener('mv-workspace-cleared', sync);
+    window.addEventListener('mv-project-saved', sync);
+    return () => {
+      window.removeEventListener('mv-workspace-switched', sync);
+      window.removeEventListener('mv-workspace-cleared', sync);
+      window.removeEventListener('mv-project-saved', sync);
+    };
+  }, [refresh]);
+
+  const active = projects.find(p => p.id === activeId);
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true); setError('');
+    try { await fn(); await refresh(); }
+    catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    finally { setBusy(false); }
+  };
+  const startDialog = (kind: 'new' | 'copy') => {
+    setName(kind === 'copy' ? (active?.name || suggestedMVProjectName()) + ' copy' : 'Untitled project');
+    setDialog(kind);
+  };
+  const submit = async () => {
+    const value = name.trim();
+    if (!value) return;
+    await run(() => dialog === 'new' ? newMVProject(value) : saveMVProject(value, true));
+    setDialog(null);
+  };
+
+  return <>
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>
+        <button type="button" disabled={busy} aria-label="Switch project"
+          className="group flex h-8 max-w-[190px] min-w-[112px] shrink-0 items-center gap-2 rounded-lg border border-[#303b47] bg-[#141b22] px-2.5 text-left text-[11px] text-[#e5ebf1] transition-colors hover:border-emerald-600/60 hover:bg-[#1a252b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+          {busy ? <Loader2 size={13} className="shrink-0 animate-spin text-emerald-400"/> : <FolderOpen size={13} className="shrink-0 text-emerald-400"/>}
+          <span className="min-w-0 flex-1 truncate font-semibold">{active?.name || 'Projects'}</span>
+          <ChevronDown size={12} className="shrink-0 text-slate-400 transition-transform group-data-[state=open]:rotate-180"/>
+        </button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content align="start" sideOffset={8} collisionPadding={12}
+          className="z-[300] w-[min(310px,calc(100vw-24px))] rounded-xl border border-[#303b47] bg-[#111820] p-2 text-slate-100 shadow-2xl outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-1 data-[side=top]:slide-in-from-bottom-1 duration-100">
+          <div className="flex items-center justify-between px-2 py-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Your projects</span>
+            <span className="text-[10px] text-slate-500">{projects.length}</span>
+          </div>
+          <div className="max-h-[min(48vh,360px)] space-y-0.5 overflow-y-auto overscroll-contain">
+            {projects.length === 0 && <p className="px-2 py-4 text-center text-xs text-slate-500">No saved projects yet.</p>}
+            {projects.map(project => <DropdownMenu.Item key={project.id} disabled={busy || project.id === activeId}
+              onSelect={() => { void run(() => openMVProject(project.id, true)); }}
+              className={item}>
+              <Music2 size={14} className="shrink-0 text-slate-400"/>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{project.name}</span>
+                <span className="mt-0.5 block truncate text-[10px] text-slate-500">{project.song} · {project.clips} clips</span>
+              </span>
+              {project.id === activeId && <Check size={14} className="shrink-0 text-emerald-400"/>}
+            </DropdownMenu.Item>)}
+          </div>
+          <DropdownMenu.Separator className="my-2 h-px bg-[#293440]"/>
+          <DropdownMenu.Item disabled={busy || !activeId} onSelect={() => { if (active) void run(() => saveMVProject(active.name)); }} className={item}>
+            <Save size={13}/> Save current project
+          </DropdownMenu.Item>
+          <DropdownMenu.Item disabled={busy} onSelect={() => startDialog('copy')} className={item}>
+            <Copy size={13}/> Save as a copy
+          </DropdownMenu.Item>
+          <DropdownMenu.Item disabled={busy} onSelect={() => startDialog('new')} className={item}>
+            <Plus size={13}/> New project
+          </DropdownMenu.Item>
+          <DropdownMenu.Arrow className="fill-[#303b47]"/>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+    {error && <span role="alert" className="sr-only">{error}</span>}
+    <Dialog.Root open={!!dialog} onOpenChange={open => { if (!open && !busy) setDialog(null); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[400] bg-black/60"/>
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-[401] w-[calc(100%-32px)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[#394554] bg-[#111820] p-4 text-slate-100 shadow-2xl outline-none">
+          <Dialog.Title className="text-sm font-semibold">{dialog === 'new' ? 'Create a project' : 'Save a copy'}</Dialog.Title>
+          <Dialog.Description className="mt-1 text-xs text-slate-400">Your current workspace is saved before switching projects.</Dialog.Description>
+          <input autoFocus value={name} maxLength={100} onChange={e => setName(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') void submit(); }}
+            aria-label="Project name" className="mt-3 w-full rounded-md border border-[#34404c] bg-[#0a0f15] px-3 py-2 text-sm outline-none focus:border-emerald-500"/>
+          <div className="mt-4 flex justify-end gap-2">
+            <Dialog.Close asChild><button className={action}>Cancel</button></Dialog.Close>
+            <button disabled={!name.trim() || busy} onClick={() => void submit()} className={action+' border-emerald-700/60 text-emerald-300'}>
+              {busy ? <Loader2 size={13} className="animate-spin"/> : <Check size={13}/>} {dialog === 'new' ? 'Create project' : 'Save copy'}
+            </button>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  </>;
+}
