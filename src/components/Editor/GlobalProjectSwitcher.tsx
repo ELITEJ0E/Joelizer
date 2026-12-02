@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Check, ChevronDown, FolderOpen, Loader2, Plus, Save, Copy, Music2 } from 'lucide-react';
 import {
@@ -19,6 +20,14 @@ export function GlobalProjectSwitcher() {
   const [dialog, setDialog] = useState<'new' | 'copy' | null>(null);
   const [name, setName] = useState('');
   const rootRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState({ left: 12, top: 48, maxHeight: 400 });
+  const positionMenu = useCallback(() => {
+    const rect = rootRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const width = Math.min(310, window.innerWidth - 24);
+    setPosition({ left: Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)), top: rect.bottom + 8, maxHeight: Math.max(0, window.innerHeight - rect.bottom - 20) });
+  }, []);
 
   const refresh = useCallback(async () => {
     setLoadingProjects(true);
@@ -48,18 +57,23 @@ export function GlobalProjectSwitcher() {
   useEffect(() => {
     if (!menuOpen) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) setMenuOpen(false);
+      if (event.target instanceof Node && !rootRef.current?.contains(event.target) && !menuRef.current?.contains(event.target)) setMenuOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMenuOpen(false);
     };
+    positionMenu();
+    window.addEventListener('resize', positionMenu);
+    window.addEventListener('scroll', positionMenu, true);
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
     return () => {
+      window.removeEventListener('resize', positionMenu);
+      window.removeEventListener('scroll', positionMenu, true);
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [menuOpen]);
+  }, [menuOpen, positionMenu]);
 
   const active = projects.find(p => p.id === activeId);
   const run = async (fn: () => Promise<unknown>) => {
@@ -85,6 +99,7 @@ export function GlobalProjectSwitcher() {
       <button type="button" disabled={busy} aria-label="Switch project" aria-haspopup="menu"
         aria-expanded={menuOpen} onClick={() => {
           const next = !menuOpen;
+          if (next) positionMenu();
           setMenuOpen(next);
           if (next) refresh().catch(e => setError(e instanceof Error ? e.message : String(e)));
         }}
@@ -93,8 +108,8 @@ export function GlobalProjectSwitcher() {
         <span className="min-w-0 flex-1 truncate font-semibold">{active?.name || 'Projects'}</span>
         <ChevronDown size={12} className={`shrink-0 text-slate-400 transition-transform duration-150 ${menuOpen ? 'rotate-180' : ''}`}/>
       </button>
-      {menuOpen && <div role="menu" aria-label="Projects menu"
-        className="absolute left-0 top-[calc(100%+8px)] z-[300] w-[min(310px,calc(100vw-24px))] origin-top-left rounded-xl border border-[#303b47] bg-[#111820] p-2 text-slate-100 shadow-2xl outline-none animate-in fade-in-0 zoom-in-95 duration-100">
+      {menuOpen && createPortal(<div ref={menuRef} role="menu" aria-label="Projects menu" style={position}
+        className="fixed z-[21000] overflow-y-auto w-[min(310px,calc(100vw-24px))] origin-top-left rounded-xl border border-[#303b47] bg-[#111820] p-2 text-slate-100 shadow-2xl outline-none animate-in fade-in-0 zoom-in-95 duration-100">
         <div className="flex items-center justify-between px-2 py-1.5">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Your projects</span>
           <span className="text-[10px] text-slate-500">{projects.length}</span>
@@ -126,12 +141,12 @@ export function GlobalProjectSwitcher() {
         <button type="button" role="menuitem" disabled={busy} onClick={() => startDialog('new')} className={item}>
           <Plus size={13}/> New project
         </button>
-      </div>}
+      </div>, document.body)}
     </div>
     <Dialog.Root open={!!dialog} onOpenChange={open => { if (!open && !busy) setDialog(null); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[400] bg-black/60"/>
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-[401] w-[calc(100%-32px)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[#394554] bg-[#111820] p-4 text-slate-100 shadow-2xl outline-none">
+        <Dialog.Overlay className="fixed inset-0 z-[22000] bg-black/60"/>
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-[22001] w-[calc(100%-32px)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[#394554] bg-[#111820] p-4 text-slate-100 shadow-2xl outline-none">
           <Dialog.Title className="text-sm font-semibold">{dialog === 'new' ? 'Create a project' : 'Save a copy'}</Dialog.Title>
           <Dialog.Description className="mt-1 text-xs text-slate-400">Your current workspace is saved before switching projects.</Dialog.Description>
           <input autoFocus value={name} maxLength={100} onChange={e => setName(e.target.value)}
