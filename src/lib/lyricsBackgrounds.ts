@@ -275,10 +275,21 @@ export interface MediaFrameSettings {
   offsetY?: number;
 }
 
-// If a browser decoder briefly drops readyState during an uploaded video's
-// loop boundary, hold the last decoded background rather than flashing black.
-// Cache only near the wrap, so normal playback avoids costly frame copies.
-const lastLoopBackgroundFrame = new Map<string, HTMLCanvasElement>();
+// Keep one unfiltered, fully composed background per rendering context.
+// Holding a decoded composite during a seek avoids showing a different
+// brightness or losing vignette/dim. Weak keys also release finished exports.
+const videoBackgroundFrames = new WeakMap<CanvasRenderingContext2D, {
+  key: string;
+  canvas: HTMLCanvasElement;
+  context: CanvasRenderingContext2D;
+  valid: boolean;
+}>();
+
+function isDrawableBackground(source: HTMLVideoElement | VideoFrame | null | undefined): source is HTMLVideoElement | VideoFrame {
+  if (!source) return false;
+  if (source instanceof HTMLVideoElement) return !source.seeking && source.readyState >= 2 && source.videoWidth > 0 && source.videoHeight > 0;
+  return source.displayWidth > 0 && source.displayHeight > 0;
+}
 
 /** Same user-selected crop and position for live MV frames and offline exports. */
 export function drawFramedMedia(
@@ -395,70 +406,62 @@ export function drawBackgroundCanvas(
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(0, 0, W, H);
     }
-  } else if (bgSettings.type === 'video' && bgSettings.videoElement) {
+  } else if (bgSettings.type === 'video') {
     const video = bgSettings.videoElement;
-    const decodedFrame = typeof VideoFrame !== 'undefined' && video instanceof VideoFrame;
-    if (decodedFrame || (video instanceof HTMLVideoElement && video.readyState >= 2)) {
-      // WebCodecs VideoFrame represents an already decoded frame at the exact
-      // export timestamp. Never initiate an asynchronous seek from a draw.
-      const vW = decodedFrame ? video.displayWidth : (video as HTMLVideoElement).videoWidth || 1280;
-      const vH = decodedFrame ? video.displayHeight : (video as HTMLVideoElement).videoHeight || 720;
-      const baseScale = bgSettings.fit === 'contain'
-        ? Math.min(W / vW, H / vH) : Math.max(W / vW, H / vH);
-      const zoom = Math.max(0.25, Math.min(4, bgSettings.zoom ?? 1));
-      const heightScale = Math.max(0.25, Math.min(3, bgSettings.heightScale ?? 1));
-      const drawW = vW * baseScale * zoom;
-      const drawH = vH * baseScale * zoom * heightScale;
-      const offsetX = Math.max(-3, Math.min(3, bgSettings.offsetX ?? 0)) * W * 0.5;
-      const offsetY = Math.max(-3, Math.min(3, bgSettings.offsetY ?? 0)) * H * 0.5;
-
-      const filterStr = buildImageFilter();
-      if (filterStr !== 'none') ctx.filter = filterStr;
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(0, 0, W, H);
-      ctx.drawImage(video, (W - drawW) / 2 + offsetX, (H - drawH) / 2 + offsetY, drawW, drawH);
-      const incoming = bgSettings.videoCrossfadeElement;
-      const incomingAlpha = Math.max(0, Math.min(1, bgSettings.videoCrossfadeAlpha || 0));
-      if (incoming && incomingAlpha > 0 &&
-          (!(incoming instanceof HTMLVideoElement) || incoming.readyState >= 2)) {
-        // Draw incoming footage over the outgoing frame, preserving crop,
-        // zoom, color filters and overlays on both sides of the transition.
-        ctx.save();
-        ctx.globalAlpha = incomingAlpha;
-        ctx.drawImage(incoming, (W - drawW) / 2 + offsetX, (H - drawH) / 2 + offsetY, drawW, drawH);
-        ctx.restore();
-      }
-      if (filterStr !== 'none') ctx.filter = 'none';
-
-      if (video instanceof HTMLVideoElement && Number.isFinite(video.duration) &&
-          video.duration > 0 && video.duration - video.currentTime < 0.22) {
-        const key = video.currentSrc || video.src;
-        let frame = lastLoopBackgroundFrame.get(key);
-        if (!frame || frame.width !== W || frame.height !== H) {
-          frame = document.createElement('canvas');
-          frame.width = W;
-          frame.height = H;
-          lastLoopBackgroundFrame.set(key, frame);
-        }
-        frame.getContext('2d')?.drawImage(ctx.canvas, 0, 0, W, H);
-      }
-
-      // Explicit dim control: if user specified dim, respect it (0 = perfectly sharp un-dimmed video)
-      const dimOpacity = typeof bgSettings.dim === 'number' ? bgSettings.dim : 0;
-      if (dimOpacity > 0) {
-        ctx.fillStyle = `rgba(0,0,0,${dimOpacity})`;
-        ctx.fillRect(0, 0, W, H);
-      }
-      if (bgSettings.vignette) applyVignetteOverlay(bgSettings.vignette);
-    } else {
-      const key = video instanceof HTMLVideoElement ? (video.currentSrc || video.src) : '';
-      const previous = lastLoopBackgroundFrame.get(key);
-      if (previous) ctx.drawImage(previous, 0, 0, W, H);
-      else {
-        ctx.fillStyle = '#09090b';
-        ctx.fillRect(0, 0, W, H);
+    const incoming = bgSettings.videoCrossfadeElement;
+    const mix = Math.max(0, Math.min(1, bgSettings.videoCrossfadeAlpha || 0));
+    const key = bgSettings.videoUrl || bgSettings.value || (video instanceof HTMLVideoElement ? video.currentSrc || video.src : '');
+    let frame = videoBackgroundFrames.get(ctx);
+    if (!frame || frame.key !== key || frame.canvas.width !== W || frame.canvas.height !== H) {
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const context = canvas.getContext('2d', { alpha: false });
+      if (context) {
+        frame = { key, canvas, context, valid: false };
+        videoBackgroundFrames.set(ctx, frame);
+      } else {
+        frame = undefined;
       }
     }
+    const drawSource = (target: CanvasRenderingContext2D, source: HTMLVideoElement | VideoFrame) => {
+      const vW = source instanceof HTMLVideoElement ? source.videoWidth : source.displayWidth;
+      const vH = source instanceof HTMLVideoElement ? source.videoHeight : source.displayHeight;
+      drawFramedMedia(target, source, W, H, vW, vH, bgSettings);
+    };
+    if (frame && isDrawableBackground(video) &&
+        (mix <= 0 || isDrawableBackground(incoming) || !frame.valid)) {
+      const raw = frame.context;
+      raw.save();
+      try {
+        raw.globalAlpha = 1;
+        raw.filter = 'none';
+        raw.fillStyle = '#000000';
+        raw.fillRect(0, 0, W, H);
+        drawSource(raw, video);
+        if (mix > 0 && isDrawableBackground(incoming)) {
+          raw.globalAlpha = mix;
+          drawSource(raw, incoming);
+        }
+        frame.valid = true;
+      } finally {
+        raw.restore();
+      }
+    }
+    // Apply effects to the blended image once, not separately to each clip.
+    // The same filters and overlays are used even if decoding briefly stalls.
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, W, H);
+    ctx.filter = buildImageFilter();
+    if (frame?.valid) ctx.drawImage(frame.canvas, 0, 0, W, H);
+    else if (isDrawableBackground(video)) drawSource(ctx, video);
+    ctx.filter = 'none';
+    const dimOpacity = typeof bgSettings.dim === 'number' ? bgSettings.dim : 0;
+    if (dimOpacity > 0) {
+      ctx.fillStyle = `rgba(0,0,0,${dimOpacity})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (bgSettings.vignette) applyVignetteOverlay(bgSettings.vignette);
   } else if (bgSettings.type === 'blurred-artwork') {
     // Mureka-style Static Heavily Blurred Abstract Color Field (Aurora / Lava Lamp look)
     ctx.save();
