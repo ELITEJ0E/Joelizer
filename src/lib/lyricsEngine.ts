@@ -122,7 +122,8 @@ function createBackgroundVideo(url: string): HTMLVideoElement {
   if (!url.startsWith('blob:') && !url.startsWith('data:')) vid.crossOrigin = 'anonymous';
   vid.preload = 'auto';
   vid.muted = true;
-  vid.loop = true;
+  // The editor owns the overlap clock; native looping would reset the decoder early.
+  vid.loop = false;
   vid.playsInline = true;
   vid.src = url;
   vid.load();
@@ -148,100 +149,76 @@ function getOrLoadVideo(url?: string): HTMLVideoElement | null {
  * Explicit scrubbing seeks once; playback uses native decoding and only
  * corrects material drift, rather than snapping each rendered frame.
  */
-const backgroundClockState = new WeakMap<HTMLVideoElement, {
-  lastTime: number;
-  lastPlaying: boolean;
-  playPending: boolean;
-}>();
+const backgroundClockState = new Map<string, { lastTime: number; cycle: number; playing: boolean }>();
+const pendingBackgroundPlay = new WeakSet<HTMLVideoElement>();
+const desiredBackgroundPlay = new WeakMap<HTMLVideoElement, boolean>();
 
-export function syncLyricsBackgroundVideo(url: string | undefined, time: number, playing: boolean): void {
-  let video = getOrLoadVideo(url);
-  if (!video) return;
-  let state = backgroundClockState.get(video) || {
-    lastTime: Number.NaN, lastPlaying: false, playPending: false
-  };
-  const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
-  const blend = lyricsVideoLoopFrame(time, duration);
-  const target = blend.primaryTime;
-  const previousCycle = Number.isFinite(state.lastTime)
-    ? lyricsVideoLoopFrame(state.lastTime, duration).cycle : blend.cycle;
-  const wrapped = playing && blend.cycle > previousCycle && blend.cycle - previousCycle === 1;
-  const standby = url ? nextLoopVideoCache.get(url) : undefined;
-  if (wrapped && standby && standby.readyState >= 2 && url) {
-    video.pause();
-    backgroundClockState.set(video, { ...state, lastPlaying: false });
-    videoCache.set(url, standby);
-    nextLoopVideoCache.set(url, video);
-    // Prepare the outgoing element for the next overlapping cycle.
-    try { video.currentTime = 0; } catch {}
-    video = standby;
-    state = { ...state, lastPlaying: false, playPending: false };
+function syncBackgroundDecoder(video: HTMLVideoElement, target: number, playing: boolean, forceSeek: boolean) {
+  desiredBackgroundPlay.set(video, playing);
+  if (video.readyState < 1) return;
+  const limit = Number.isFinite(video.duration) ? Math.max(0, video.duration - 0.001) : target;
+  const desired = Math.max(0, Math.min(target, limit));
+  const drift = desired - video.currentTime;
+  if (!playing && !video.paused) video.pause();
+  if (!video.seeking && Math.abs(drift) > (forceSeek || !playing ? 0.035 : 0.28)) {
+    try { video.currentTime = desired; } catch {}
   }
-  const scrubbed = Number.isFinite(state.lastTime) && Math.abs(time - state.lastTime) > 0.04;
-  const resumed = playing && !state.lastPlaying;
-  state.lastTime = time;
-  state.lastPlaying = playing;
-  backgroundClockState.set(video, state);
-
-  if (standby && duration > 0 && blend.incomingTime !== null) {
-    const incoming = Math.max(0, blend.incomingTime);
-    if (!standby.seeking && Math.abs(standby.currentTime - incoming) > 0.12) {
-      try { standby.currentTime = incoming; } catch {}
-    }
-    if (playing && standby.paused) standby.play().catch(() => {});
-    else if (!playing && !standby.paused) standby.pause();
-  } else if (standby && !standby.paused) {
-    standby.pause();
-  }
-
-  if (!playing) {
-    if (!video.paused) video.pause();
-    // The audio timeline has moved while paused: update the background once.
-    // Otherwise preserve the decoded video frame without repeated seeks.
-    if (duration > 0 && !video.seeking &&
-      (scrubbed || (!Number.isFinite(video.currentTime)) ||
-       (video.readyState >= 1 && video.currentTime === 0 && target > 0.04))) {
-      if (Math.abs(video.currentTime - target) > 0.04) {
-        try { video.currentTime = target; } catch { /* Browser media may not be seekable yet */ }
-      }
-    }
-    return;
-  }
-
-  if (duration > 0 && !video.seeking) {
-    const difference = Math.abs(video.currentTime - target);
-    const circularDifference = Math.min(difference, Math.abs(difference - duration));
-    if ((resumed || circularDifference > 0.65) && circularDifference > 0.12) {
-      try { video.currentTime = target; } catch { /* Seek unsupported for current source */ }
-    }
-  }
-  if (video.paused && !state.playPending) {
-    state.playPending = true;
+  // Minor clock drift is corrected gently instead of seeking every frame.
+  video.playbackRate = playing ? Math.max(0.95, Math.min(1.05, 1 + drift * 0.25)) : 1;
+  if (playing && !video.seeking && video.paused && !video.ended && !pendingBackgroundPlay.has(video)) {
+    pendingBackgroundPlay.add(video);
     video.play().catch(() => {}).finally(() => {
-      state.playPending = false;
-      // A pending browser play() promise can settle after the user paused.
-      // Do not let that asynchronous completion restart background motion.
-      if (!state.lastPlaying && !video.paused) video.pause();
+      pendingBackgroundPlay.delete(video);
+      if (!desiredBackgroundPlay.get(video)) video.pause();
     });
   }
+}
+
+export function syncLyricsBackgroundVideo(url: string | undefined, time: number, playing: boolean): void {
+  if (!url) return;
+  let video = getOrLoadVideo(url);
+  let standby = nextLoopVideoCache.get(url);
+  if (!video || !standby) return;
+  const duration = video.duration;
+  if (!Number.isFinite(duration) || duration <= 0) return;
+  const blend = lyricsVideoLoopFrame(time, duration);
+  const previous = backgroundClockState.get(url);
+  const jumped = !previous || time < previous.lastTime - 0.02 || Math.abs(time - previous.lastTime) > 0.25;
+  const resumed = playing && !previous?.playing;
+  if (previous && Math.abs(blend.cycle - previous.cycle) % 2 === 1) {
+    // Promote the exact decoder that was visible at the end of the overlap.
+    // Resolve both references again before touching either decoder.
+    [video, standby] = [standby, video];
+    videoCache.set(url, video);
+    nextLoopVideoCache.set(url, standby);
+  }
+  backgroundClockState.set(url, { lastTime: time, cycle: blend.cycle, playing });
+  syncBackgroundDecoder(video, blend.primaryTime, playing, jumped || resumed);
+  // Pre-seek to the opening frame while the other decoder is playing.
+  // Only play the standby during its overlap, never restart it every tick.
+  syncBackgroundDecoder(standby, blend.incomingTime ?? 0, playing && blend.incomingTime !== null, jumped || resumed);
 }
 
 function getLyricsBackgroundCrossfade(url: string | undefined, time: number) {
   const active = url ? videoCache.get(url) : undefined;
   const standby = url ? nextLoopVideoCache.get(url) : undefined;
-  const duration = active?.duration || 0;
-  const blend = lyricsVideoLoopFrame(time, duration);
-  return blend.mix > 0 && standby && standby.readyState >= 2
+  const blend = lyricsVideoLoopFrame(time, active?.duration || 0);
+  // Pass the requested blend even during a decoder seek; the compositor
+  // holds its last complete frame rather than snapping back to the outgoing frame.
+  return blend.mix > 0 && standby
     ? { videoCrossfadeElement: standby, videoCrossfadeAlpha: blend.mix }
     : {};
 }
 
 export function pauseInactiveLyricsBackgroundVideos(activeUrl?: string): void {
-  for (const [url, video] of videoCache) {
-    if (url !== activeUrl && !video.paused) video.pause();
-  }
-  for (const video of nextLoopVideoCache.values()) {
-    if (!video.paused) video.pause();
+  for (const cache of [videoCache, nextLoopVideoCache]) {
+    for (const [url, video] of cache) {
+      if (url !== activeUrl) {
+        desiredBackgroundPlay.set(video, false);
+        if (!video.paused) video.pause();
+        backgroundClockState.delete(url);
+      }
+    }
   }
 }
 
