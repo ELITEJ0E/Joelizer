@@ -114,7 +114,48 @@ try {
   assert.equal(bounds.scrollbarWidth, 'thin', 'Backdrop carousel should have a subtle scrollbar');
   assert.equal(await page.getByRole('button', { name: 'Scroll backgrounds right' }).count(), 0,
     'Background gallery must not add another button toolbar');
-  console.log('Compact Lyrics Studio tabs, mouse-wheel navigation, overlay controls, and subtle background scrolling passed');
+  // Exercise the shared renderer with two deterministic decoded frames, then
+  // simulate a decoder losing its frame while seeking at a loop boundary.
+  const backgroundPixels = await page.evaluate(async () => {
+    const path = '/src/lib/lyricsBackgrounds.ts';
+    const { drawBackgroundCanvas } = await import(/* @vite-ignore */ path);
+    const canvas = document.createElement('canvas');
+    canvas.width = 96; canvas.height = 96;
+    const ctx = canvas.getContext('2d')!;
+    const makeFrame = (color: string) => {
+      const source = document.createElement('canvas');
+      source.width = 96; source.height = 96;
+      const context = source.getContext('2d')!;
+      context.fillStyle = color; context.fillRect(0, 0, 96, 96);
+      return new VideoFrame(source, { timestamp: 0 });
+    };
+    const outgoing = makeFrame('#ff0000');
+    const incoming = makeFrame('#0000ff');
+    const unavailable = document.createElement('video');
+    const pixels = () => Array.from(ctx.getImageData(0, 0, 96, 96).data);
+    try {
+      const base = { type: 'video' as const, value: 'test-loop', videoElement: outgoing,
+        videoCrossfadeElement: incoming, videoCrossfadeAlpha: 0.5 };
+      drawBackgroundCanvas(ctx, 96, 96, 1, base);
+      const mixed = Array.from(ctx.getImageData(48, 48, 1, 1).data);
+      const styled = { ...base, blur: 18, dim: 0.25, vignette: 0.6, brightness: 0.9, saturation: 0.75 };
+      drawBackgroundCanvas(ctx, 96, 96, 1, styled);
+      const before = pixels();
+      drawBackgroundCanvas(ctx, 96, 96, 1.01, { ...styled, videoCrossfadeElement: unavailable });
+      const incomingStall = pixels();
+      drawBackgroundCanvas(ctx, 96, 96, 1.02, { ...styled, videoElement: unavailable, videoCrossfadeAlpha: 0 });
+      const primaryStall = pixels();
+      return { mixed, incomingStable: before.every((v, i) => v === incomingStall[i]),
+        primaryStable: before.every((v, i) => v === primaryStall[i]) };
+    } finally {
+      outgoing.close(); incoming.close();
+    }
+  });
+  assert.ok(Math.abs(backgroundPixels.mixed[0] - 128) <= 2 && Math.abs(backgroundPixels.mixed[2] - 128) <= 2,
+    'Loop overlap must blend both decoded images');
+  assert.ok(backgroundPixels.incomingStable, 'Incoming decoder stall must retain blur, dim and vignette');
+  assert.ok(backgroundPixels.primaryStable, 'Primary decoder stall must retain the last styled background');
+  console.log('Compact Lyrics Studio tabs, mouse-wheel navigation, overlay controls, subtle background scrolling, and loop compositing passed');
 } finally {
   await browser?.close();
   server.kill('SIGTERM');
