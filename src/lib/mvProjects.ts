@@ -103,7 +103,13 @@ export async function listMVProjects():Promise<MVProjectSummary[]>{
       }
     };
     keys.onsuccess=collect;index.onsuccess=collect;
-    tx.oncomplete=()=>resolve(items.sort((a,b)=>b.updatedAt-a.updatedAt));
+    tx.oncomplete=()=>{
+      if(currentProjectId&&!items.some(item=>item.id===currentProjectId)){
+        const missing=currentProjectId;currentProjectId=null;
+        try{sessionStorage.setItem(ACTIVE_KEY,'');if(localStorage.getItem(ACTIVE_KEY)===missing)localStorage.removeItem(ACTIVE_KEY);}catch{}
+      }
+      resolve(items.sort((a,b)=>b.updatedAt-a.updatedAt));
+    };
     tx.onerror=()=>reject(tx.error||new Error('Cannot list saved projects.'));
     tx.onabort=()=>reject(tx.error||new Error('Project listing was interrupted.'));
   });}finally{db.close();}
@@ -141,7 +147,7 @@ async function encodeWorkspace(workspace:Workspace){
         id=String(ids.size);ids.set(value,id);
         const hint=hints.get(value);
         if(hint)blobs[id]=hint;
-        else{const res=await fetch(value);if(!res.ok)throw new Error('A local media file is unavailable. Re-import it before saving.');blobs[id]=await res.blob();}
+        else{try{const res=await fetch(value);if(!res.ok)throw new Error('Unavailable');blobs[id]=await res.blob();}catch{throw new Error('A local media file is unavailable (its temporary URL may have expired). Re-import it to save this draft, or choose Open without saving.');}}
       }
       return PREFIX+id;
     }
@@ -230,9 +236,9 @@ export const openMVProject=(id:string,saveCurrent=true)=>exclusive(async()=>{
   try{if(saveCurrent)await checkpoint();await apply(decoded.workspace,decoded.urls,id);}
   catch(e){decoded.urls.forEach(url=>URL.revokeObjectURL(url));throw e;}
 });
-export const newMVProject=(name:string)=>exclusive(async()=>{
+export const newMVProject=(name:string,saveCurrent=true)=>exclusive(async()=>{
   const title=name.trim().slice(0,100);if(!title)throw new Error('Enter a project name.');
-  await checkpoint();
+  if(saveCurrent)await checkpoint();
   const blank=capture(true);
   blank.main.name=title;blank.main.lyricsSettings.lines=[];blank.main.audioFile=null;blank.main.audioUrl=null;blank.main.audioDuration=0;blank.main.albumArt=null;blank.main.exportRangeStart=0;blank.main.exportRangeEnd=null;
   blank.mv.videoAssets=[];blank.mv.timelineClips=[];blank.mv.wordTimings=[];blank.mv.songAnalysis=null;
@@ -245,7 +251,8 @@ export const newMVProject=(name:string)=>exclusive(async()=>{
 });
 export const deleteMVProject=(id:string)=>exclusive(async()=>{
   await transaction(['projects','summaries'],'readwrite',tx=>{tx.objectStore('projects').delete(id);tx.objectStore('summaries').delete(id);});
-  if(currentProjectId===id)rememberProject(null);
+  if(currentProjectId===id){currentProjectId=null;try{sessionStorage.setItem(ACTIVE_KEY,'');}catch{}}
+  try{if(localStorage.getItem(ACTIVE_KEY)===id)localStorage.removeItem(ACTIVE_KEY);}catch{}
   notifyProjects();
 });
 export const renameMVProject=(id:string,name:string)=>exclusive(async()=>{

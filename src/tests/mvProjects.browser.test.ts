@@ -11,6 +11,7 @@ try{
   browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
+  await page.getByRole('button',{name:'Switch project',exact:true}).waitFor({state:'visible'});
   const ids=await page.evaluate(async()=>{
     const paths=['/src/store/useStore.ts','/src/store/useMVStore.ts','/src/store/useLyricsVideoStore.ts','/src/store/useOverlayEffectsStore.ts','/src/lib/mvProjects.ts'];
     const [main,mv,design,overlay,p]=await Promise.all(paths.map(path=>import(/* @vite-ignore */ path)));
@@ -68,7 +69,7 @@ try{
   await header.click();
   await page.getByRole('menuitem',{name:/New project/}).click();
   await page.getByRole('textbox',{name:'Project name'}).fill('Navbar project');
-  await page.getByRole('button',{name:'Create project',exact:true}).click();
+  await page.getByRole('button',{name:'Save & create',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('[aria-label="Switch project"]')?.textContent?.includes('Navbar project'));
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('[aria-label="Switch project"]')?.textContent?.includes('Navbar project'));
@@ -76,9 +77,35 @@ try{
   await other.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
   await other.waitForFunction(()=>document.querySelector('[aria-label="Switch project"]')?.textContent?.includes('Navbar project'));
   await other.getByRole('button',{name:'Switch project',exact:true}).click();
-  await other.getByRole('menuitem',{name:/Song A/}).waitFor({state:'visible'});
-  await other.getByRole('menuitem',{name:/Song B/}).waitFor({state:'visible'});
+  await other.getByRole('menuitem',{name:/^Song A/}).waitFor({state:'visible'});
+  await other.getByRole('menuitem',{name:/^Song B/}).waitFor({state:'visible'});
   await other.close();
+  // Simulate a legacy, unnamed workspace with an expired local video URL.
+  await page.evaluate(()=>{sessionStorage.setItem('joelizer-active-project','');localStorage.removeItem('joelizer-active-project');});
+  await page.reload({waitUntil:'domcontentloaded'});
+  await header.waitFor({state:'visible'});
+  await page.evaluate(async()=>{
+    const paths=['/src/store/useStore.ts','/src/store/useLyricsVideoStore.ts'];
+    const [main,design]=await Promise.all(paths.map(path=>import(/* @vite-ignore */ path)));
+    main.useStore.getState().setActiveTab('lrc');
+    main.useStore.getState().updateLyricsSettings({lines:[{id:'draft',text:'Unsaved draft',startTime:0,endTime:1}]});
+    const expired=URL.createObjectURL(new Blob(['expired']));URL.revokeObjectURL(expired);
+    design.useLyricsVideoStore.getState().setCustomBackground({type:'video',value:expired,videoUrl:expired});
+  });
+  await header.click();
+  await page.getByRole('menuitem',{name:/^Song A/}).click();
+  await page.getByRole('button',{name:'Save & open',exact:true}).click();
+  await page.getByRole('alert').filter({hasText:'local media file is unavailable'}).waitFor({state:'visible'});
+  await page.getByRole('button',{name:'Open without saving',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('[aria-label="Switch project"]')?.textContent?.includes('Song A'));
+  assert.equal(await page.locator('#topbar-tab-lrc').getAttribute('aria-current'),'page');
+  await header.click();
+  await page.getByRole('menuitem',{name:'Delete Navbar project',exact:true}).click();
+  await page.getByRole('button',{name:'Delete project',exact:true}).click();
+  await page.getByRole('dialog').waitFor({state:'hidden'});
+  await header.click();
+  assert.equal(await page.getByRole('menuitem',{name:'Delete Navbar project',exact:true}).count(),0);
+  await page.keyboard.press('Escape');
   const result=await page.evaluate(async({a,b})=>{
     const path='/src/lib/mvProjects.ts';const p=await import(/* @vite-ignore */ path);
     const list=await p.listMVProjects();return list.some((x:{id:string})=>x.id===a)&&list.some((x:{id:string})=>x.id===b);
