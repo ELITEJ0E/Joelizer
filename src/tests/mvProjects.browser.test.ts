@@ -64,7 +64,21 @@ try{
   await projectsButton.click();
   await page.getByRole('button',{name:'Save project',exact:true}).waitFor({state:'visible'});
   await page.getByRole('button',{name:'Rename Song A',exact:true}).waitFor({state:'visible'});
+  const header=page.getByRole('button',{name:'Switch project',exact:true});
+  await header.click();
+  await page.getByRole('menuitem',{name:/New project/}).click();
+  await page.getByRole('textbox',{name:'Project name'}).fill('Navbar project');
+  await page.getByRole('button',{name:'Create project',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('[aria-label="Switch project"]')?.textContent?.includes('Navbar project'));
   await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.querySelector('[aria-label="Switch project"]')?.textContent?.includes('Navbar project'));
+  const other=await page.context().newPage();
+  await other.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
+  await other.waitForFunction(()=>document.querySelector('[aria-label="Switch project"]')?.textContent?.includes('Navbar project'));
+  await other.getByRole('button',{name:'Switch project',exact:true}).click();
+  await other.getByRole('menuitem',{name:/Song A/}).waitFor({state:'visible'});
+  await other.getByRole('menuitem',{name:/Song B/}).waitFor({state:'visible'});
+  await other.close();
   const result=await page.evaluate(async({a,b})=>{
     const path='/src/lib/mvProjects.ts';const p=await import(/* @vite-ignore */ path);
     const list=await p.listMVProjects();return list.some((x:{id:string})=>x.id===a)&&list.some((x:{id:string})=>x.id===b);

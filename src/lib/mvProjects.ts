@@ -18,6 +18,7 @@ function capture(defaults=false){
   return structuredClone({
     main:pick(main,mainKeys),mv:pick(mv,mvKeys),design:pick(design,designKeys),
     overlay:defaults?useOverlayEffectsStore.getInitialState().mv:useOverlayEffectsStore.getState().mv,
+    lyricsOverlay:defaults?useOverlayEffectsStore.getInitialState().lyrics:useOverlayEffectsStore.getState().lyrics,
     track:defaults?null:main.tracks[main.currentTrackIndex]||null
   });
 }
@@ -27,11 +28,32 @@ export interface MVProjectSummary {
 }
 interface SavedMVProject {version:1; summary:MVProjectSummary; workspace:Workspace; blobs:Record<string,Blob>}
 const DB='JoelizerMVProjects', PREFIX='mv-project-blob:';
+const ACTIVE_KEY='joelizer-active-project';
+export const MV_PROJECTS_CHANGED='mv-projects-changed';
+export const MV_PROJECTS_REVISION='joelizer-projects-revision';
 let currentProjectId:string|null=null;
+function rememberedProjectId(){
+  try{return sessionStorage.getItem(ACTIVE_KEY)??localStorage.getItem(ACTIVE_KEY);}catch{return null;}
+}
+function rememberProject(id:string|null){
+  currentProjectId=id;
+  try{sessionStorage.setItem(ACTIVE_KEY,id||'');localStorage.setItem(ACTIVE_KEY,id||'');}catch{}
+}
+function notifyProjects(){
+  if(typeof window==='undefined')return;
+  window.dispatchEvent(new Event(MV_PROJECTS_CHANGED));
+  try{localStorage.setItem(MV_PROJECTS_REVISION,crypto.randomUUID());}catch{}
+}
+export function subscribeMVProjects(callback:()=>void){
+  const onStorage=(e:StorageEvent)=>{if(e.key===MV_PROJECTS_REVISION)callback();};
+  window.addEventListener(MV_PROJECTS_CHANGED,callback);
+  window.addEventListener('storage',onStorage);
+  return ()=>{window.removeEventListener(MV_PROJECTS_CHANGED,callback);window.removeEventListener('storage',onStorage);};
+}
 let busy=false;
 let restoredUrls:string[]=[];
 export const activeMVProjectId=()=>currentProjectId;
-if(typeof window!=='undefined')window.addEventListener('mv-workspace-cleared',()=>{currentProjectId=null;});
+if(typeof window!=='undefined')window.addEventListener('mv-workspace-cleared',()=>{rememberProject(null);notifyProjects();});
 async function dbOpen():Promise<IDBDatabase>{
   return new Promise((resolve,reject)=>{
     const request=indexedDB.open(DB,2);
@@ -40,7 +62,7 @@ async function dbOpen():Promise<IDBDatabase>{
       if(!db.objectStoreNames.contains('projects'))db.createObjectStore('projects',{keyPath:'summary.id'});
       if(!db.objectStoreNames.contains('summaries'))db.createObjectStore('summaries',{keyPath:'id'});
     };
-    request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Cannot open project storage.'));
+    request.onsuccess=()=>{request.result.onversionchange=()=>request.result.close();resolve(request.result);};request.onerror=()=>reject(request.error||new Error('Cannot open project storage.'));
     request.onblocked=()=>reject(new Error('Project storage is blocked by another tab.'));
   });
 }
@@ -55,20 +77,36 @@ async function transaction<T>(stores:string[],mode:IDBTransactionMode,run:(tx:ID
   });}finally{db.close();}
 }
 export async function listMVProjects():Promise<MVProjectSummary[]>{
-  // The full project snapshots are the source of truth. The summaries store
-  // is only an index for fast listing, so rebuild it from snapshots to recover
-  // projects created before the global switcher or after an interrupted save.
-  const snapshots=await transaction<SavedMVProject[]>(['projects'],'readonly',tx=>tx.objectStore('projects').getAll());
-  const items=snapshots
-    .filter(project=>project?.version===1&&project.summary?.id&&project.summary.name)
-    .map(project=>project.summary);
-  if(items.length){
-    await transaction(['summaries'],'readwrite',tx=>{
-      const store=tx.objectStore('summaries');
-      for(const summary of items)store.put(summary);
-    });
-  }
-  return items.sort((a,b)=>b.updatedAt-a.updatedAt);
+  // List lightweight metadata, and recover only missing index entries.
+  // Do not deserialize every uploaded MP4 on every navbar refresh.
+  const db=await dbOpen();
+  try{return await new Promise<MVProjectSummary[]>((resolve,reject)=>{
+    const tx=db.transaction(['projects','summaries'],'readwrite');
+    const projects=tx.objectStore('projects'), summaries=tx.objectStore('summaries');
+    const keys=projects.getAllKeys(), index=summaries.getAll();
+    const items:MVProjectSummary[]=[];
+    let ready=0;
+    const collect=()=>{
+      if(++ready!==2)return;
+      const byId=new Map((index.result as MVProjectSummary[]).map(s=>[s.id,s]));
+      for(const key of keys.result){
+        if(typeof key!=='string')continue;
+        const summary=byId.get(key);
+        if(summary){items.push(summary);continue;}
+        const request=projects.get(key);
+        request.onsuccess=()=>{
+          const record=request.result as SavedMVProject|undefined;
+          if(record?.version===1&&record.summary?.id&&record.summary.name){
+            items.push(record.summary);summaries.put(record.summary);
+          }
+        };
+      }
+    };
+    keys.onsuccess=collect;index.onsuccess=collect;
+    tx.oncomplete=()=>resolve(items.sort((a,b)=>b.updatedAt-a.updatedAt));
+    tx.onerror=()=>reject(tx.error||new Error('Cannot list saved projects.'));
+    tx.onabort=()=>reject(tx.error||new Error('Project listing was interrupted.'));
+  });}finally{db.close();}
 }
 async function readProject(id:string){
   const project=await transaction<SavedMVProject|undefined>(['projects'],'readonly',tx=>tx.objectStore('projects').get(id));
@@ -92,6 +130,7 @@ export function hasMVWorkspace(){
 async function encodeWorkspace(workspace:Workspace){
   const blobs:Record<string,Blob>={};const ids=new Map<string,string>();
   const hints=new Map<string,Blob>();
+  if(workspace.main.audioFile&&workspace.main.audioUrl?.startsWith('blob:'))hints.set(workspace.main.audioUrl,workspace.main.audioFile);
   for(const asset of workspace.mv.videoAssets)if(asset.file&&asset.url.startsWith('blob:'))hints.set(asset.url,asset.file);
   // Read the actual soundtrack URL, not a potentially stale shared audioFile
   // left behind by switching to another uploaded track.
@@ -139,13 +178,14 @@ function decodeWorkspace(project:SavedMVProject){
 async function save(name:string,id:string|null=currentProjectId){
   name=name.trim().slice(0,100);if(!name)throw new Error('Enter a project name.');
   const raw=capture();
+  if(raw.design.customBackground.type!=='video')raw.design.customBackground.videoUrl=undefined;
   if(raw.mv.videoAssets.some(a=>a.status==='pending'||a.status==='analyzing'))throw new Error('Wait for media imports to finish before saving.');
   const prev=id?await readProject(id):null;
   const encoded=await encodeWorkspace(raw);
   const summary:MVProjectSummary={id:id||crypto.randomUUID(),name,createdAt:prev?.summary.createdAt??Date.now(),updatedAt:Date.now(),
     clips:raw.mv.timelineClips.length,media:raw.mv.videoAssets.length,song:raw.track?.name||'No soundtrack',
     duration:Math.max(raw.main.audioDuration/(raw.mv.soundtrackSpeed||1),...raw.mv.timelineClips.map(c=>c.endTime),0)};
-  await putProject({version:1,summary,...encoded});currentProjectId=summary.id;
+  await putProject({version:1,summary,...encoded});rememberProject(summary.id);notifyProjects();
   if(typeof window!=='undefined')window.dispatchEvent(new Event('mv-project-saved'));
   return summary;
 }
@@ -153,7 +193,7 @@ async function checkpoint(){
   if(currentProjectId){const p=await readProject(currentProjectId);await save(p.summary.name);}
   else if(hasMVWorkspace())await save(suggestedMVProjectName(),null);
 }
-async function apply(workspace:Workspace,urls:string[]){
+async function apply(workspace:Workspace,urls:string[],id:string){
   const main=workspace.main,mv=workspace.mv;
   const localAudio=main.audioFile&&main.audioUrl?.startsWith('blob:')?main.audioFile:null;
   const track=main.audioUrl?{...(workspace.track||{id:crypto.randomUUID(),name:'Saved track',artist:'Uploaded Audio'}),url:main.audioUrl,duration:main.audioDuration,isUserUploaded:!!localAudio,albumArt:main.albumArt||undefined}:null;
@@ -165,13 +205,17 @@ async function apply(workspace:Workspace,urls:string[]){
     localAudio&&track?{blob:localAudio,name:track.name,artist:track.artist,duration:main.audioDuration}:null);
   useStore.getState().setIsPlaying(false);
   useMVStore.setState({...mv,selectedClipId:null,copiedTimelineClip:null,timelineHistory:[mv.timelineClips],historyIndex:0});
-  useLyricsVideoStore.setState({...workspace.design,videoMode:'music-video',selectedElement:null,isAutoGenerating:false});
-  useOverlayEffectsStore.setState({mv:workspace.overlay});
+  useLyricsVideoStore.setState({...workspace.design,videoMode:useStore.getState().activeTab==='mv-studio'?'music-video':'lyrics-video',selectedElement:null,isAutoGenerating:false});
+  useOverlayEffectsStore.setState({mv:workspace.overlay,lyrics:workspace.lyricsOverlay??useOverlayEffectsStore.getInitialState().lyrics});
   useStore.setState({...main,audioFile:localAudio,tracks:track?[track]:[],currentTrackIndex:0,currentTime:0,isPlaying:false,
     waveformPeaks:[],selectedStudioLineId:null});
   saveLyricsToStorage(main.lyricsSettings.lines);
   globalHistory.resetAfterProjectDeletion();
+  // Legacy per-session background hydration must not overwrite a named snapshot.
+  try{sessionStorage.removeItem('joelizer-lyrics-bg-image-active');}catch{}
+  rememberProject(id);
   window.dispatchEvent(new Event('mv-workspace-switched'));
+  notifyProjects();
   // Keep old object URLs alive until the renderer has switched its sources.
   const old=restoredUrls;restoredUrls=urls;setTimeout(()=>old.forEach(url=>URL.revokeObjectURL(url)),1000);
 }
@@ -183,7 +227,7 @@ export const saveMVProject=(name:string,asNew=false)=>exclusive(()=>save(name,as
 export const openMVProject=(id:string,saveCurrent=true)=>exclusive(async()=>{
   if(id===currentProjectId)return;
   const project=await readProject(id),decoded=decodeWorkspace(project);
-  try{if(saveCurrent)await checkpoint();await apply(decoded.workspace,decoded.urls);currentProjectId=id;}
+  try{if(saveCurrent)await checkpoint();await apply(decoded.workspace,decoded.urls,id);}
   catch(e){decoded.urls.forEach(url=>URL.revokeObjectURL(url));throw e;}
 });
 export const newMVProject=(name:string)=>exclusive(async()=>{
@@ -196,13 +240,33 @@ export const newMVProject=(name:string)=>exclusive(async()=>{
   const summary:MVProjectSummary={id:crypto.randomUUID(),name:title.slice(0,100),createdAt:Date.now(),updatedAt:Date.now(),clips:0,media:0,duration:0,song:'No soundtrack'};
   const encoded=await encodeWorkspace(blank);
   await putProject({version:1,summary,...encoded});
-  await apply(blank,[]);currentProjectId=summary.id;return summary;
+  notifyProjects();
+  await apply(blank,[],summary.id);return summary;
 });
 export const deleteMVProject=(id:string)=>exclusive(async()=>{
   await transaction(['projects','summaries'],'readwrite',tx=>{tx.objectStore('projects').delete(id);tx.objectStore('summaries').delete(id);});
-  if(currentProjectId===id)currentProjectId=null;
+  if(currentProjectId===id)rememberProject(null);
+  notifyProjects();
 });
 export const renameMVProject=(id:string,name:string)=>exclusive(async()=>{
   const title=name.trim().slice(0,100);if(!title)throw new Error('Enter a project name.');
-  const p=await readProject(id);p.summary={...p.summary,name:title,updatedAt:Date.now()};await putProject(p);
+  const p=await readProject(id);p.summary={...p.summary,name:title,updatedAt:Date.now()};await putProject(p);notifyProjects();
 });
+
+/** Restore a named snapshot before the editor mounts. Never checkpoint an
+ * unhydrated draft on startup, because that would overwrite the saved media. */
+let startup:Promise<boolean>|undefined;
+export function restoreActiveMVProject():Promise<boolean>{
+  if(startup)return startup;
+  startup=exclusive(async()=>{
+    const id=rememberedProjectId();
+    if(!id)return false;
+    const record=await transaction<SavedMVProject|undefined>(['projects'],'readonly',tx=>tx.objectStore('projects').get(id));
+    if(!record){rememberProject(null);return false;}
+    if(record.version!==1)throw new Error('Saved project format is unsupported.');
+    const decoded=decodeWorkspace(record);
+    try{await apply(decoded.workspace,decoded.urls,id);return true;}
+    catch(error){decoded.urls.forEach(url=>URL.revokeObjectURL(url));throw error;}
+  }).catch(error=>{startup=undefined;throw error;});
+  return startup;
+}

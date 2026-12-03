@@ -16,9 +16,13 @@ import { StudioLayout } from './components/Studio/StudioLayout';
 import { GlobalAudioPlayer } from './components/Audio/GlobalAudioPlayer';
 import { MVStudioLayout } from './components/MVStudio/MVStudioLayout';
 import { LyricsVideoLayout } from './components/LyricsStudio/LyricsVideoLayout';
+import { restoreActiveMVProject } from './lib/mvProjects';
+import { useMVStore } from './store/useMVStore';
 
 export default function App() {
   const [showExportModal, setShowExportModal] = useState(false);
+  const [workspaceReady,setWorkspaceReady]=useState(false);
+  const [startupError,setStartupError]=useState('');
   const [showAudioModal, setShowAudioModal] = useState(false);
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
 
@@ -30,7 +34,15 @@ export default function App() {
   const currentTrackName = useStore(s => s.tracks[s.currentTrackIndex]?.name);
 
   useEffect(() => {
-    initFromStorage();
+    let cancelled=false;
+    void (async()=>{
+      if(!await restoreActiveMVProject()){
+        await initFromStorage();
+        await useMVStore.getState().rehydrateMVAssets();
+      }
+      if(!cancelled)setWorkspaceReady(true);
+    })().catch(error=>{if(!cancelled)setStartupError(error instanceof Error?error.message:String(error));});
+    return ()=>{cancelled=true;};
   }, [initFromStorage]);
 
   // Sync global CSS variables with selected accent color theme
@@ -98,6 +110,8 @@ export default function App() {
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [setActiveTab]);
+
+  if(!workspaceReady)return <div className="flex h-screen items-center justify-center bg-[#0a0c0f] text-sm text-slate-300 p-6" role={startupError?'alert':'status'}><div className="space-y-3 text-center">{startupError?<><p>Could not restore saved project: {startupError}</p><button className="rounded-md border border-slate-600 px-3 py-2" onClick={()=>window.location.reload()}>Retry</button></>:<p>Loading workspace…</p>}</div></div>;
 
   return (
     <div className="flex flex-col h-screen w-screen bg-[#0a0c0f] text-[#c4cad4] font-sans overflow-hidden select-none">

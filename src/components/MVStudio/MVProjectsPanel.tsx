@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {FolderOpen,Plus,Save,Copy,Trash2,Pencil,Film,Check,Loader2} from 'lucide-react';
-import {activeMVProjectId,listMVProjects,saveMVProject,newMVProject,openMVProject,deleteMVProject,renameMVProject,suggestedMVProjectName,hasMVWorkspace,type MVProjectSummary} from '../../lib/mvProjects';
+import {activeMVProjectId,listMVProjects,saveMVProject,newMVProject,openMVProject,deleteMVProject,renameMVProject,suggestedMVProjectName,hasMVWorkspace,subscribeMVProjects,type MVProjectSummary} from '../../lib/mvProjects';
 const btn='inline-flex items-center justify-center gap-1.5 rounded-md border border-[#34404c] bg-[#161d25] px-2.5 py-2 text-[11px] font-medium text-slate-200 hover:bg-[#222d38] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-accent';
 const format=(seconds:number)=>Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');
 export function MVProjectsPanel(){
@@ -13,7 +13,7 @@ export function MVProjectsPanel(){
   const [dialog,setDialog]=useState<{kind:'new'|'save'|'copy'|'rename'|'delete'|'open';id?:string;name:string}|null>(null);
   const [name,setName]=useState('');
   const refresh=async()=>{setProjects(await listMVProjects());setActive(activeMVProjectId());};
-  useEffect(()=>{const reload=()=>{refresh().catch(e=>setError(String(e?.message||e)));};reload();window.addEventListener('mv-workspace-cleared',reload);return ()=>window.removeEventListener('mv-workspace-cleared',reload);},[]);
+  useEffect(()=>{const reload=()=>{refresh().catch(e=>setError(String(e?.message||e)));};reload();return subscribeMVProjects(reload);},[]);
   const run=async(action:()=>Promise<unknown>,success:string)=>{
     setBusy(true);setError('');setMessage('');
     try{await action();await refresh();setMessage(success);setDialog(null);}

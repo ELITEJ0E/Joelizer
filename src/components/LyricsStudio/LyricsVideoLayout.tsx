@@ -359,6 +359,8 @@ export function LyricsVideoLayout() {
     const sessionSelection = sessionStorage.getItem('joelizer-lyrics-bg-image-active');
     if (!sessionSelection) return;
     let cancelled = false;
+    const invalidate = () => { cancelled = true; ++imageLoadEpoch.current; };
+    window.addEventListener('mv-workspace-switched', invalidate);
     const epoch = ++imageLoadEpoch.current;
     void loadLyricsBackgroundImage().then(blob => {
       if (cancelled || epoch !== imageLoadEpoch.current || !blob) return;
@@ -368,7 +370,7 @@ export function LyricsVideoLayout() {
         setCustomBackground({ type: 'image', value: url, videoUrl: undefined });
       }
     }).catch(err => console.warn('Could not restore Lyrics Video background:', err));
-    return () => { cancelled = true; };
+    return () => { cancelled = true; window.removeEventListener('mv-workspace-switched', invalidate); };
   }, [setCustomBackground]);
 
   const restoreSavedBackgroundImage = async () => {

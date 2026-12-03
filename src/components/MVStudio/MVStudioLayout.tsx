@@ -21,7 +21,6 @@ const panels: Array<{ id: Exclude<StudioPanel, 'none'>; label: string; descripti
 ];
 
 export function MVStudioLayout() {
-  const rehydrateMVAssets = useMVStore(s => s.rehydrateMVAssets);
   const setVideoMode = useLyricsVideoStore(s => s.setVideoMode);
   const editorRef = useRef<HTMLElement>(null);
   const [workspaceRevision,setWorkspaceRevision]=useState(0);
@@ -35,9 +34,8 @@ export function MVStudioLayout() {
   );
 
   useEffect(() => {
-    rehydrateMVAssets();
     setVideoMode('music-video');
-  }, [rehydrateMVAssets, setVideoMode]);
+  }, [setVideoMode]);
 
   // The small-screen editor uses an in-workspace drawer instead of a fixed
   // viewport drawer. The preview and timeline keep their own layout when it
