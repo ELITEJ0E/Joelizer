@@ -139,7 +139,7 @@ export function SongListPopover({ align = 'left', compact = false }: SongListPop
             <span className="text-[11px] font-bold text-white truncate leading-tight">
               {currentTrack?.name || 'No Track'}
             </span>
-            <span className="text-[9px] text-zinc-400 truncate leading-tight">
+            <span className="text-[10px] text-zinc-400 truncate leading-tight">
               {currentTrack?.artist || (tracks.length === 0 ? 'Click to import' : `${tracks.length} tracks`)}
             </span>
           </div>

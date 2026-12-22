@@ -1,4 +1,5 @@
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '../ui/select';
+import { MV_TRANSITIONS } from '../../lib/mvTransitions';
 import React, { useState } from 'react';
 import { useStore } from '../../store/useStore';
 import { useMVStore, isAutoManagedClip } from '../../store/useMVStore';
@@ -250,7 +251,7 @@ export function MVWorkflow() {
               Music Video Auto Edit
             </span>
             <span 
-              className="text-[9px] px-2 py-0.5 rounded border font-extrabold uppercase tracking-widest"
+              className="text-[10px] px-2 py-0.5 rounded border font-extrabold uppercase tracking-widest"
               style={{ backgroundColor: `${activeColor}20`, borderColor: `${activeColor}50`, color: activeColor }}
             >
               READY
@@ -363,14 +364,7 @@ export function MVWorkflow() {
               <SelectValue placeholder="Choose transition" />
             </SelectTrigger>
             <SelectContent className="z-[110] bg-[#111820] border-[#303846]">
-              <SelectItem value="morph">Morph — smooth blend</SelectItem>
-              <SelectItem value="crossfade">Crossfade / Mix</SelectItem>
-              <SelectItem value="dissolve">Dissolve</SelectItem>
-              <SelectItem value="fade">Fade in / out</SelectItem>
-              <SelectItem value="slide">Slide</SelectItem>
-              <SelectItem value="zoom">Smooth zoom</SelectItem>
-              <SelectItem value="glitch">Glitch</SelectItem>
-              <SelectItem value="cut">Hard cut</SelectItem>
+              {MV_TRANSITIONS.map(option => <SelectItem key={option.id} value={option.id}>{option.label}</SelectItem>)}
             </SelectContent>
           </Select>
           <label className="flex items-center justify-between text-[10px] text-slate-400" htmlFor="mv-auto-transition-length">

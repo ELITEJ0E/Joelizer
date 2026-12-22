@@ -72,9 +72,9 @@ export function DAWTrackHeader({ track, isSelected }: DAWTrackHeaderProps) {
           className={`px-2 py-1 rounded text-[10px] font-mono font-bold ${track.solo ? 'bg-cyan-400 text-black' : 'bg-white/5 text-slate-300 hover:bg-white/10'}`}>S</button>
         <button type="button" onClick={event => { event.stopPropagation(); toggleTrackArmed(track.id); }} aria-pressed={track.armed} aria-label={`Arm ${track.name} for recording`} title="Arm for recording"
           className={`px-1.5 py-1 rounded text-[10px] font-mono font-bold flex items-center gap-1 ${track.armed ? 'bg-rose-600 text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'}`}><Circle size={8} className="fill-current" /><span>REC</span></button>
-        <span className="ml-auto text-[9px] font-mono text-slate-500 hidden sm:inline">{track.clips.length}</span>
+        <span className="ml-auto text-[10px] font-mono text-slate-500 hidden sm:inline">{track.clips.length}</span>
       </div>
-      {notice ? <span role="status" className="text-[9px] text-amber-300 truncate" title={notice}>{notice}</span> : (
+      {notice ? <span role="status" className="text-[10px] text-amber-300 truncate" title={notice}>{notice}</span> : (
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1 flex items-center gap-1">
             <Volume2 size={11} className="text-slate-500 shrink-0 hidden sm:block" />
@@ -82,7 +82,7 @@ export function DAWTrackHeader({ track, isSelected }: DAWTrackHeaderProps) {
               onChange={event => { sliderChanged.current = true; setTrackVolume(track.id, parseFloat(event.target.value)); }}
               onPointerUp={finishSlider} onKeyUp={finishSlider} onBlur={finishSlider} onClick={event => event.stopPropagation()}
               className="w-full min-w-0 h-1 rounded-lg cursor-pointer accent-emerald-400" title={`Volume ${Math.round(track.volume * 100)}%`} />
-            <span className="text-[9px] font-mono text-slate-400 w-7 text-right shrink-0">{Math.round(track.volume * 100)}%</span>
+            <span className="text-[10px] font-mono text-slate-400 w-7 text-right shrink-0">{Math.round(track.volume * 100)}%</span>
           </div>
           <input type="range" min="-1" max="1" step="0.05" value={track.pan} aria-label={`${track.name} pan`}
             onChange={event => { sliderChanged.current = true; setTrackPan(track.id, parseFloat(event.target.value)); }}

@@ -586,7 +586,7 @@ function generateFallbackSvgThumbnail(title: string, type: 'video' | 'image'): s
                     
                     {/* Type Badge */}
                     <div className="absolute top-1.5 left-1.5 flex items-center gap-1 pointer-events-none">
-                      <span className={`px-1.5 py-0.5 rounded text-[8px] font-semibold uppercase tracking-wider ${
+                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
                         asset.type === 'image' 
                           ? 'bg-[#161b22] text-[#f0f3f6] border border-[#232933]' 
                           : 'bg-[#161b22] text-accent border border-[#232933]'
@@ -595,7 +595,7 @@ function generateFallbackSvgThumbnail(title: string, type: 'video' | 'image'): s
                         {asset.type}
                       </span>
                       {asset.isStock && (
-                        <span className="bg-[#161b22] text-[#c9d1d9] border border-[#232933] px-1.5 py-0.5 rounded text-[8px] font-semibold uppercase">
+                        <span className="bg-[#161b22] text-[#c9d1d9] border border-[#232933] px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase">
                           Stock
                         </span>
                       )}
@@ -620,7 +620,7 @@ function generateFallbackSvgThumbnail(title: string, type: 'video' | 'image'): s
                     </div>
 
                     {/* Title & Duration */}
-                    <div className="absolute bottom-1 left-1.5 right-1.5 flex justify-between items-end text-[9px] font-mono pointer-events-none">
+                    <div className="absolute bottom-1 left-1.5 right-1.5 flex justify-between items-end text-[10px] font-mono pointer-events-none">
                       <span className="truncate max-w-[120px] text-[#c9d1d9] font-medium" title={asset.name}>{asset.name}</span>
                       <span className="font-semibold text-[#f0f3f6] bg-[#0a0c0f]/90 px-1 rounded border border-[#232933]">{formatTime(asset.duration)}</span>
                     </div>

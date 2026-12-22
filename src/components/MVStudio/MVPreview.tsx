@@ -645,7 +645,7 @@ export function MVPreview({ mode }: { mode?: 'lyrics-video' | 'music-video' }) {
           ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
           ctx.font = `bold ${Math.round(H * 0.035)}px sans-serif`;
           ctx.textAlign = 'center';
-          ctx.fillText('NO ACTIVE TIMELINE CLIP', W / 2, H / 2);
+          ctx.fillText('Nothing on the video track here', W / 2, H / 2);
         }
 
         // Start the incoming clip during the outgoing clip's *moving* final
@@ -893,7 +893,7 @@ export function MVPreview({ mode }: { mode?: 'lyrics-video' | 'music-video' }) {
 
           {/* Timecode Overlay */}
           <div className="absolute top-2 left-2 flex items-center gap-1.5 z-20 pointer-events-none">
-            <div className="bg-[#0e1115]/90 backdrop-blur-md px-2 py-0.5 rounded text-[#f0f3f6] font-mono text-[9px] font-semibold shadow-md border border-[#232933]">
+            <div className="bg-[#0e1115]/90 backdrop-blur-md px-2 py-0.5 rounded text-[#f0f3f6] font-mono text-[10px] font-semibold shadow-md border border-[#232933]">
               <span className="text-accent mr-1 font-bold">TC</span>
               <span ref={timecodeRef}>{formatTime(currentTime)}</span> / {formatTime(audioDuration || 0)}
             </div>

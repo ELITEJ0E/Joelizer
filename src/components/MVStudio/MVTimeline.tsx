@@ -1192,7 +1192,7 @@ export function MVTimeline() {
               {(selectedLyric ?? displayLyrics.find(line => currentTime >= line.startTime && currentTime < line.endTime)
                 ?? displayLyrics.find(line => line.startTime >= currentTime))?.text || 'Select a lyric'}
             </span>
-            <span className="text-[9px] text-[#92a2b5]">Tap to select · timeline zoom {zoom.toFixed(1)}x</span>
+            <span className="text-[10px] text-[#92a2b5]">Tap to select · timeline zoom {zoom.toFixed(1)}x</span>
           </button>
           <button type="button"
             className="shrink-0 rounded-md border border-[#35475b] bg-[#1d2a3a] p-2 text-accent"
@@ -1272,7 +1272,7 @@ export function MVTimeline() {
             <div className="flex items-center justify-between">
               <button
                 onClick={() => handleTrackAction('vis', 'add-visualizer')}
-                className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#161b22] hover:bg-[#1f2631] border border-[#232933] text-[#7e8999] hover:text-[#f0f3f6] flex items-center gap-0.5 cursor-pointer"
+                className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#161b22] hover:bg-[#1f2631] border border-[#232933] text-[#7e8999] hover:text-[#f0f3f6] flex items-center gap-0.5 cursor-pointer"
                 title="Add scene clip"
               >
                 <Plus size={9} /> Media
@@ -1313,7 +1313,7 @@ export function MVTimeline() {
                 <button
                   onClick={() => setWordsExpanded(!wordsExpanded)}
                   title={wordsExpanded ? 'Collapse word layer' : 'Expand word layer'}
-                  className={`px-1 py-0.5 rounded text-[8px] font-mono font-bold flex items-center gap-0.5 cursor-pointer ${
+                  className={`px-1 py-0.5 rounded text-[10px] font-mono font-bold flex items-center gap-0.5 cursor-pointer ${
                     wordsExpanded ? 'bg-[#161b22] text-accent border border-accent/40' : 'bg-[#12161c] text-[#7e8999] hover:text-[#f0f3f6] border border-[#232933]'
                   }`}
                 >
@@ -1343,10 +1343,10 @@ export function MVTimeline() {
           {/* Sub-Header: WORD Timeline Layer (when expanded) */}
           {wordsExpanded && (
             <div className="h-8 border-b border-[#232933] px-1.5 flex items-center justify-between bg-[#12161c]/50">
-              <span className="font-mono text-[9px] font-bold text-amber-400 flex items-center gap-0.5 pl-2">
+              <span className="font-mono text-[10px] font-bold text-amber-400 flex items-center gap-0.5 pl-2">
                 └ WORD
               </span>
-              <span className="text-[8px] font-mono text-[#7e8999]">
+              <span className="text-[10px] font-mono text-[#7e8999]">
                 Sync
               </span>
             </div>
@@ -1364,7 +1364,7 @@ export function MVTimeline() {
                   closeTimelinePopups();
                   if(!wasOpen)setSoundtrackSpeedMenu(timelinePopupAnchor(event.currentTarget));
                 }} title="Soundtrack playback speed" aria-label="Edit soundtrack speed"
-                  className="px-1 rounded border border-emerald-800/60 text-[9px] font-mono text-emerald-300 hover:bg-emerald-900/30">
+                  className="px-1 rounded border border-emerald-800/60 text-[10px] font-mono text-emerald-300 hover:bg-emerald-900/30">
                   {soundtrackSpeed.toFixed(2)}×
                 </button>
                 <button
@@ -1447,7 +1447,7 @@ export function MVTimeline() {
                 if (scrubFrameRef.current !== null) cancelAnimationFrame(scrubFrameRef.current);
                 scrubFrameRef.current = null;
               }}
-              className="h-9 bg-[#0e1115] border-b border-[#232933] relative text-[9px] font-mono text-[#8a93a1] cursor-ew-resize select-none"
+              className="h-9 bg-[#0e1115] border-b border-[#232933] relative text-[10px] font-mono text-[#8a93a1] cursor-ew-resize select-none"
             >
               {/* Dynamic Ruler Ticks & Section Markers */}
               {Array.from({ length: Math.max(13, Math.round(12 * zoom)) + 1 }, (_, i) => (duration / Math.max(12, Math.round(12 * zoom))) * i).map((tick, idx) => (
@@ -1456,7 +1456,7 @@ export function MVTimeline() {
                   className="absolute bottom-0 flex flex-col items-center -translate-x-1/2 pointer-events-none"
                   style={{ left: `${(tick / duration) * 100}%` }}
                 >
-                  <span className="text-[8px] font-mono opacity-80">{formatTime(tick)}</span>
+                  <span className="text-[10px] font-mono opacity-80">{formatTime(tick)}</span>
                   <div className="w-[1px] h-1.5 bg-[#232933]" />
                 </div>
               ))}
@@ -1592,7 +1592,7 @@ export function MVTimeline() {
                       <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-transparent to-black/60 pointer-events-none" />
 
                       {/* Label & Type Icon */}
-                      <div className="absolute left-2 right-2 flex items-center justify-between pointer-events-none z-10 text-[9px] font-mono text-[#f0f3f6] truncate">
+                      <div className="absolute left-2 right-2 flex items-center justify-between pointer-events-none z-10 text-[10px] font-mono text-[#f0f3f6] truncate">
                         <span className="truncate flex items-center gap-1 font-bold">
                           {isVinyl ? (
                             <span className="text-purple-300">💿</span>
@@ -1735,7 +1735,7 @@ export function MVTimeline() {
                             className="absolute left-0 top-0 bottom-0 w-1.5 bg-amber-200/40 hover:bg-white z-30 cursor-ew-resize opacity-0 group-hover/word:opacity-100"
                           />
 
-                          <span className="text-[9px] font-sans truncate pointer-events-none">
+                          <span className="text-[10px] font-sans truncate pointer-events-none">
                             {w.word}
                           </span>
 
@@ -1762,12 +1762,12 @@ export function MVTimeline() {
                   {waveformPeaks && waveformPeaks.length > 0 ? (
                     <WaveformCanvas peaks={waveformPeaks} />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-emerald-600/40 text-[9px] font-mono uppercase tracking-widest">
+                    <div className="w-full h-full flex items-center justify-center text-emerald-600/40 text-[10px] font-mono uppercase tracking-widest">
                       Audio Waveform Track
                     </div>
                   )}
                 </div>
-                <span className="absolute left-2 top-0.5 rounded bg-[#0d231b]/90 px-1 text-[9px] font-mono font-semibold text-emerald-300 pointer-events-none">
+                <span className="absolute left-2 top-0.5 rounded bg-[#0d231b]/90 px-1 text-[10px] font-mono font-semibold text-emerald-300 pointer-events-none">
                   {audioMuted ? 'Muted' : 'Audio'} · {soundtrackSpeed.toFixed(2)}×
                 </span>
 
@@ -1795,7 +1795,7 @@ export function MVTimeline() {
                 className="absolute top-0 bottom-0 w-0.5 bg-emerald-400 z-50 pointer-events-none shadow-[0_0_10px_#10b981]"
                 style={{ left: `${(activeSnapGuide.time / duration) * 100}%` }}
               >
-                <div className="absolute top-7 -translate-x-1/2 px-1.5 py-0.5 bg-emerald-900/90 text-emerald-200 border border-emerald-400 text-[8px] font-mono font-bold rounded shadow-lg whitespace-nowrap">
+                <div className="absolute top-7 -translate-x-1/2 px-1.5 py-0.5 bg-emerald-900/90 text-emerald-200 border border-emerald-400 text-[10px] font-mono font-bold rounded shadow-lg whitespace-nowrap">
                   {activeSnapGuide.label}
                 </div>
               </div>

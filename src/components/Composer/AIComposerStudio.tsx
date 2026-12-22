@@ -528,7 +528,7 @@ export function AIComposerStudio() {
               {/* Header Info */}
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                     Generated Composition
                   </span>
                   <h3 className="text-base font-black text-white mt-1.5">{composition.title}</h3>

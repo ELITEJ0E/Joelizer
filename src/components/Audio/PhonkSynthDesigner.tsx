@@ -344,7 +344,7 @@ export function PhonkSynthDesigner({ onInsert }: { onInsert?: (blob: Blob, name:
           </div>
           <div className="overflow-x-auto pb-2">
             <div className="min-w-[600px] space-y-2">
-              <div className="grid grid-cols-[74px_repeat(16,minmax(0,1fr))] gap-1 text-center font-mono text-[9px] text-slate-500">
+              <div className="grid grid-cols-[74px_repeat(16,minmax(0,1fr))] gap-1 text-center font-mono text-[10px] text-slate-500">
                 <span></span>{Array.from({ length: 16 }, (_, i) => <span key={i}>{i + 1}</span>)}
               </div>
               {PHONK_LANES.map(lane => (

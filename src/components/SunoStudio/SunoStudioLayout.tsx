@@ -386,7 +386,7 @@ export function SunoStudioLayout() {
                 <Cpu size={13} style={{ color: activeColor }} />
                 AI Music Engine
               </span>
-              <span className="text-[9px] font-mono text-emerald-400/80 uppercase font-semibold">Strict Provider</span>
+              <span className="text-[10px] font-mono text-emerald-400/80 uppercase font-semibold">Strict Provider</span>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -407,7 +407,7 @@ export function SunoStudioLayout() {
                   </span>
                   <span className="w-2 h-2 rounded-full bg-violet-400 animate-pulse" title="Connected to Hugging Face" />
                 </div>
-                <span className="text-[9px] text-slate-400 font-mono truncate">Hugging Face Space</span>
+                <span className="text-[10px] text-slate-400 font-mono truncate">Hugging Face Space</span>
               </button>
 
               {/* Local Provider Option */}
@@ -427,7 +427,7 @@ export function SunoStudioLayout() {
                   </span>
                   <span className={`w-2 h-2 rounded-full ${localConnected ? 'bg-emerald-400' : 'bg-amber-400'}`} />
                 </div>
-                <span className="text-[9px] text-slate-400 font-mono truncate">
+                <span className="text-[10px] text-slate-400 font-mono truncate">
                   {localConnected ? 'PyTorch Active' : '127.0.0.1:8001'}
                 </span>
               </button>
@@ -447,7 +447,7 @@ export function SunoStudioLayout() {
               <button
                 onClick={checkEngines}
                 disabled={isCheckingEngine}
-                className="px-2 py-0.5 rounded text-[9px] font-bold bg-white/10 hover:bg-white/20 text-slate-300 transition-colors flex items-center gap-1 cursor-pointer"
+                className="px-2 py-0.5 rounded text-[10px] font-bold bg-white/10 hover:bg-white/20 text-slate-300 transition-colors flex items-center gap-1 cursor-pointer"
                 title="Ping engine status"
               >
                 <RefreshCw size={10} className={isCheckingEngine ? 'animate-spin' : ''} />
@@ -634,7 +634,7 @@ export function SunoStudioLayout() {
             </button>
           )}
 
-          <div className="flex items-center justify-between text-[9px] font-mono text-slate-500 px-1">
+          <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 px-1">
             <span>⚡ ACE-Step v1.5 DiT Engine</span>
             <span>{selectedAiEngine === 'ace-step-local' ? 'Local Runtime' : 'Cloud Hugging Face'}</span>
           </div>
@@ -787,7 +787,7 @@ export function SunoStudioLayout() {
                             }}
                           />
                         </label>
-                        <span className="absolute bottom-1 right-1 px-1 py-0.2 bg-black/80 rounded text-[9px] font-mono text-white">
+                        <span className="absolute bottom-1 right-1 px-1 py-0.2 bg-black/80 rounded text-[10px] font-mono text-white">
                           0:{track.duration < 10 ? `0${track.duration}` : track.duration}
                         </span>
                       </div>
@@ -799,20 +799,20 @@ export function SunoStudioLayout() {
                           
                           {/* Engine Provider Badge */}
                           {isLocal ? (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
                               <Server size={10} /> ACE-Step Local
                             </span>
                           ) : (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-violet-500/15 text-violet-300 border border-violet-500/30 flex items-center gap-1">
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-violet-500/15 text-violet-300 border border-violet-500/30 flex items-center gap-1">
                               <Cloud size={10} /> ACE-Step Cloud
                             </span>
                           )}
 
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-white/10 text-slate-300">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-white/10 text-slate-300">
                             {track.model}
                           </span>
                           {track.tags.map(t => (
-                            <span key={t} className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                            <span key={t} className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
                               {t}
                             </span>
                           ))}
@@ -948,11 +948,11 @@ export function SunoStudioLayout() {
                       <div className="flex items-center justify-between gap-2 mb-1">
                         <h4 className="text-sm font-black text-white truncate">{track.title}</h4>
                         {isLocal ? (
-                          <span className="px-1.5 py-0.5 rounded text-[8px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1 shrink-0">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1 shrink-0">
                             <Server size={9} /> Local
                           </span>
                         ) : (
-                          <span className="px-1.5 py-0.5 rounded text-[8px] font-mono font-bold bg-violet-500/15 text-violet-300 border border-violet-500/30 flex items-center gap-1 shrink-0">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-violet-500/15 text-violet-300 border border-violet-500/30 flex items-center gap-1 shrink-0">
                             <Cloud size={9} /> Cloud
                           </span>
                         )}

@@ -191,7 +191,7 @@ export function Scrubber({
       {/* Tooltip on Hover / Drag */}
       {(hoverPercent !== null || isDragging) && (
         <div 
-          className="absolute bottom-full mb-2 bg-neutral-950 border border-white/10 text-white text-[9px] font-mono font-bold uppercase tracking-wider py-1 px-2 rounded pointer-events-none transition-opacity duration-150 shadow-xl z-50 flex items-center justify-center whitespace-nowrap"
+          className="absolute bottom-full mb-2 bg-neutral-950 border border-white/10 text-white text-[10px] font-mono font-bold uppercase tracking-wider py-1 px-2 rounded pointer-events-none transition-opacity duration-150 shadow-xl z-50 flex items-center justify-center whitespace-nowrap"
           style={{ 
             left: isDragging ? `${clampedPercentage}%` : `${(hoverPercent || 0) * 100}%`,
             transform: 'translateX(-50%)',

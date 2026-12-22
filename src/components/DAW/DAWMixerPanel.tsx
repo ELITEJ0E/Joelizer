@@ -85,7 +85,7 @@ export function DAWMixerPanel() {
                 {/* Track Name */}
                 <div className="text-center truncate">
                   <span className="text-[10px] font-black text-white truncate block">{track.name}</span>
-                  <span className="text-[8px] font-mono text-slate-500 uppercase">{track.type}</span>
+                  <span className="text-[10px] font-mono text-slate-500 uppercase">{track.type}</span>
                 </div>
 
                 {/* Mute, Solo, Rec Buttons */}
@@ -95,7 +95,7 @@ export function DAWMixerPanel() {
                       e.stopPropagation();
                       toggleTrackMute(track.id);
                     }}
-                    className={`w-6 h-5 rounded text-[9px] font-mono font-bold ${
+                    className={`w-6 h-5 rounded text-[10px] font-mono font-bold ${
                       track.muted ? 'bg-amber-500 text-black font-black' : 'bg-white/5 text-slate-400 hover:text-white'
                     }`}
                   >
@@ -106,7 +106,7 @@ export function DAWMixerPanel() {
                       e.stopPropagation();
                       toggleTrackSolo(track.id);
                     }}
-                    className={`w-6 h-5 rounded text-[9px] font-mono font-bold ${
+                    className={`w-6 h-5 rounded text-[10px] font-mono font-bold ${
                       track.solo ? 'bg-cyan-400 text-black font-black' : 'bg-white/5 text-slate-400 hover:text-white'
                     }`}
                   >
@@ -117,7 +117,7 @@ export function DAWMixerPanel() {
                       e.stopPropagation();
                       toggleTrackArmed(track.id);
                     }}
-                    className={`w-6 h-5 rounded text-[9px] font-mono font-bold ${
+                    className={`w-6 h-5 rounded text-[10px] font-mono font-bold ${
                       track.armed ? 'bg-rose-600 text-white animate-pulse' : 'bg-white/5 text-slate-400 hover:text-rose-400'
                     }`}
                   >
@@ -137,14 +137,14 @@ export function DAWMixerPanel() {
                     onClick={e => e.stopPropagation()}
                     className="h-16 w-3 bg-black/60 rounded appearance-none cursor-pointer accent-emerald-400 [writing-mode:bt-lr] [-webkit-appearance:slider-vertical]"
                   />
-                  <span className="text-[9px] font-mono text-slate-400 w-6">
+                  <span className="text-[10px] font-mono text-slate-400 w-6">
                     {Math.round(track.volume * 100)}%
                   </span>
                 </div>
 
                 {/* Pan Slider */}
                 <div className="flex items-center gap-1 mt-1">
-                  <span className="text-[8px] font-mono text-slate-500">P</span>
+                  <span className="text-[10px] font-mono text-slate-500">P</span>
                   <input
                     type="range"
                     min="-1"
@@ -164,7 +164,7 @@ export function DAWMixerPanel() {
           <div className="w-32 shrink-0 rounded-xl p-2.5 flex flex-col justify-between border border-emerald-500/30 bg-[#0e1713] ml-auto">
             <div className="text-center">
               <span className="text-[11px] font-black text-emerald-400 uppercase tracking-wider block">MASTER</span>
-              <span className="text-[8px] font-mono text-slate-400">STEREO OUT</span>
+              <span className="text-[10px] font-mono text-slate-400">STEREO OUT</span>
             </div>
 
             {/* Master Fader + Dual VU Meter */}

@@ -167,14 +167,14 @@ export function DAWTimeline() {
 
           {/* Optional Lyrics Header space */}
           {showLyricsRuler && (
-            <div className="h-7 shrink-0 border-b border-white/10 px-2 bg-[#0d0e14] flex items-center justify-between text-[9px] font-mono font-bold text-emerald-400">
+            <div className="h-7 shrink-0 border-b border-white/10 px-2 bg-[#0d0e14] flex items-center justify-between text-[10px] font-mono font-bold text-emerald-400">
               <span className="flex items-center gap-1">
                 <Music size={10} />
                 LYRICS
               </span>
               <button
                 onClick={() => setActiveTab('lyrics')}
-                className="text-[9px] text-slate-400 hover:text-white flex items-center gap-0.5"
+                className="text-[10px] text-slate-400 hover:text-white flex items-center gap-0.5"
               >
                 Edit <ChevronRight size={10} />
               </button>
@@ -238,7 +238,7 @@ export function DAWTimeline() {
                     <div
                       key={line.id || idx}
                       onClick={() => seek(line.startTime)}
-                      className={`absolute top-1 bottom-1 rounded px-1.5 flex items-center truncate text-[9px] font-mono cursor-pointer transition-colors border ${
+                      className={`absolute top-1 bottom-1 rounded px-1.5 flex items-center truncate text-[10px] font-mono cursor-pointer transition-colors border ${
                         isCurrent
                           ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-bold shadow'
                           : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'

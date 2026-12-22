@@ -131,7 +131,7 @@ export function DAWClipItem({ clip, track, isSelected, zoom, onSelect }: DAWClip
       style={{ left: clip.startTime * zoom, width: clipWidth, backgroundColor: `${track.color}25` }}>
       <div className="h-5 px-2 flex items-center justify-between gap-1 text-[10px] font-bold text-white font-mono" style={{ backgroundColor: `${track.color}cc` }}>
         <span className="truncate">{clip.name}</span>{clip.isMuted && <VolumeX size={10} className="shrink-0" />}
-        <span className="text-[9px] opacity-80 shrink-0">{clip.duration.toFixed(1)}s</span>
+        <span className="text-[10px] opacity-80 shrink-0">{clip.duration.toFixed(1)}s</span>
       </div>
       <canvas ref={canvasRef} className="w-full h-[calc(100%-20px)] block" />
       <svg className="absolute inset-x-0 bottom-0 w-full pointer-events-none" style={{ height: 'calc(100% - 20px)' }} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
