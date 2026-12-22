@@ -1,6 +1,15 @@
 import { useEffect } from 'react';
 import { useStore } from '../store/useStore';
 import { audioManager } from '../lib/audio';
+import { useMVStore } from '../store/useMVStore';
+
+/** Seek in timeline seconds; the soundtrack may be retimed in MV Studio. */
+function seekTimeline(time: number) {
+  const state = useStore.getState();
+  const speed = state.activeTab === 'mv-studio' ? (useMVStore.getState().soundtrackSpeed || 1) : 1;
+  audioManager.seek(time * speed);
+  state.setCurrentTime(time);
+}
 
 /**
  * Global keyboard shortcuts hook for player controls and audio navigation.
@@ -20,6 +29,21 @@ export function useGlobalKeyboardShortcuts() {
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
+        return;
+      }
+
+      // MV Studio is an editor: arrows step one frame, Shift+arrows one second,
+      // and track switching moves to Alt+arrows.
+      if (useStore.getState().activeTab === 'mv-studio' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight') &&
+          !e.altKey && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        const state = useStore.getState();
+        const mv = useMVStore.getState();
+        const end = Math.max((state.audioDuration || 0) / (mv.soundtrackSpeed || 1),
+          ...mv.timelineClips.map(c => c.endTime), 0) || 1000;
+        const step = (e.shiftKey ? 1 : 1 / 30) * (e.code === 'ArrowLeft' ? -1 : 1);
+        if (state.isPlaying) state.setIsPlaying(false);
+        seekTimeline(Math.max(0, Math.min(end, state.currentTime + step)));
         return;
       }
 
@@ -81,22 +105,20 @@ export function useGlobalKeyboardShortcuts() {
       if (e.code === 'ArrowLeft' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         const state = useStore.getState();
-        const newTime = Math.max(0, state.currentTime - 5);
-        audioManager.seek(newTime);
-        state.setCurrentTime(newTime);
+        seekTimeline(Math.max(0, state.currentTime - 5));
       } else if (e.code === 'ArrowRight' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         const state = useStore.getState();
-        const newTime = Math.min(state.audioDuration || 1000, state.currentTime + 5);
-        audioManager.seek(newTime);
-        state.setCurrentTime(newTime);
+        seekTimeline(Math.min(state.audioDuration || 1000, state.currentTime + 5));
       }
 
       // 5. Global Line Marking with [ and ] (when activeTab is not 'lrc', which has dedicated UI handler)
       const isMarkStartKey = (e.key === '[' || (!e.shiftKey && e.code === 'BracketLeft')) && !e.ctrlKey && !e.metaKey && !e.altKey;
       const isMarkEndKey = (e.key === ']' || (!e.shiftKey && e.code === 'BracketRight')) && !e.ctrlKey && !e.metaKey && !e.altKey;
 
-      if ((isMarkStartKey || isMarkEndKey) && useStore.getState().activeTab !== 'lrc') {
+      // In MV Studio, [ and ] trim the selected clip (handled by the timeline). Never also retime a lyric.
+      const trimsClip = useStore.getState().activeTab === 'mv-studio' && !!useMVStore.getState().selectedClipId;
+      if ((isMarkStartKey || isMarkEndKey) && useStore.getState().activeTab !== 'lrc' && !trimsClip) {
         const state = useStore.getState();
         const lines = state.lyricsSettings?.lines;
         if (lines && lines.length > 0) {

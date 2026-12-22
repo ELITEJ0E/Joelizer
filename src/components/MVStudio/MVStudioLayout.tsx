@@ -8,6 +8,7 @@ import { MVPreview } from './MVPreview';
 import { MVWorkflow } from './MVWorkflow';
 import { MVAssetLibrary } from './MVAssetLibrary';
 import { MVSettingsPanel } from './MVSettingsPanel';
+import { MVInspector } from './MVInspector';
 import { Layers, SlidersHorizontal, Film, X, Settings2, PanelLeftClose, FolderOpen } from 'lucide-react';
 import { StudioButton } from '../ui/StudioButton';
 
@@ -208,7 +209,7 @@ export function MVStudioLayout() {
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                 {activePanel === 'media' && <MVAssetLibrary />}
                 {activePanel === 'controls' && <MVWorkflow />}
-                {activePanel === 'settings' && <MVSettingsPanel />}
+                {activePanel === 'settings' && <><div className="lg:hidden"><MVInspector /></div><MVSettingsPanel /></>}
                 {activePanel === 'projects' && <MVProjectsPanel />}
               </div>
             </aside>
@@ -245,6 +246,11 @@ export function MVStudioLayout() {
             <MVTimeline />
           </div>
         </main>
+
+        {/* Inspector: settings for the selected clip or title. */}
+        <aside aria-label="Inspector" className="hidden w-[292px] shrink-0 border-l border-[#323843] lg:block">
+          <MVInspector />
+        </aside>
       </div>
     </div>
   );

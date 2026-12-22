@@ -14,7 +14,6 @@ export function MVAssetLibrary() {
   const addVideoAsset = useMVStore(s => s.addVideoAsset);
   const removeVideoAsset = useMVStore(s => s.removeVideoAsset);
   const addTimelineClip = useMVStore(s => s.addTimelineClip);
-  const currentTime = useStore(s => s.currentTime);
 
   const mediaSourceFilter = useMVStore(s => s.mediaSourceFilter);
   const setMediaSourceFilter = useMVStore(s => s.setMediaSourceFilter);
@@ -499,8 +498,8 @@ function generateFallbackSvgThumbnail(title: string, type: 'video' | 'image'): s
                     addTimelineClip({
                       id: `clip-vinyl-${Date.now()}`,
                       assetId: 'vinyl-lyrics',
-                      startTime: currentTime || 0,
-                      endTime: (currentTime || 0) + 15,
+                      startTime: useStore.getState().currentTime || 0,
+                      endTime: (useStore.getState().currentTime || 0) + 15,
                       trimStart: 0,
                       trimEnd: 15,
                       type: 'vinyl-lyrics'
@@ -518,8 +517,8 @@ function generateFallbackSvgThumbnail(title: string, type: 'video' | 'image'): s
                     addTimelineClip({
                       id: `clip-vis-${Date.now()}`,
                       assetId: 'visualizer',
-                      startTime: currentTime || 0,
-                      endTime: (currentTime || 0) + 15,
+                      startTime: useStore.getState().currentTime || 0,
+                      endTime: (useStore.getState().currentTime || 0) + 15,
                       trimStart: 0,
                       trimEnd: 15,
                       type: 'visualizer'
@@ -562,8 +561,8 @@ function generateFallbackSvgThumbnail(title: string, type: 'video' | 'image'): s
                   addTimelineClip({
                     id: `clip-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
                     assetId: asset.id,
-                    startTime: currentTime || 0,
-                    endTime: (currentTime || 0) + dur,
+                    startTime: useStore.getState().currentTime || 0,
+                    endTime: (useStore.getState().currentTime || 0) + dur,
                     trimStart: 0,
                     trimEnd: dur,
                     locked: false,

@@ -504,7 +504,7 @@ export const useMVStore = create<MVProjectState>()(persist((set) => ({
       });
     }
   },
-  setSelectedClipId: (selectedClipId) => set({ selectedClipId }),
+  setSelectedClipId: (selectedClipId) => set(selectedClipId ? { selectedClipId, selectedOverlayId: null } : { selectedClipId }),
 
   addVideoAsset: (asset) => {
     saveMVAssetToStorage({
@@ -687,7 +687,7 @@ export const useMVStore = create<MVProjectState>()(persist((set) => ({
       // A click without movement must not turn an auto clip into a manual edit.
       if (sameClipProperties(c, edited)) return c;
       return { ...edited, manuallyEdited: true, editOrigin: 'manual',
-        transitionManuallyEdited: c.transitionManuallyEdited ||
+        transitionManuallyEdited: c.transitionManuallyEdited || updates.transitionManuallyEdited === true ||
           (updates.transition !== undefined && updates.transition !== c.transition) };
     })
   })),

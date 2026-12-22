@@ -25,10 +25,14 @@ import { getDefaultPositions } from '../../lib/lyricsLayout';
 import { InteractiveStageOverlay } from '../LyricsStudio/InteractiveStageOverlay';
 import { Play, Pause, Maximize2, Minimize2 } from 'lucide-react';
 import { formatTime } from '../../lib/utils';
+import { useCoarseTime, usePlaybackTimeEffect } from '../../hooks/usePlaybackTime';
+import { OverlayStageHandle } from './OverlayStageHandle';
 
 export function MVPreview({ mode }: { mode?: 'lyrics-video' | 'music-video' }) {
   const activeColor = useStore(s => s.visualizerSettings.color) || '#00e676';
-  const currentTime = useStore(s => s.currentTime);
+  const currentTime = useCoarseTime();
+  const timecodeRef = useRef<HTMLSpanElement>(null);
+  usePlaybackTimeEffect(time => { if (timecodeRef.current) timecodeRef.current.textContent = formatTime(time); });
   const isPlaying = useStore(s => s.isPlaying);
   const setIsPlaying = useStore(s => s.setIsPlaying);
   const audioDuration = useStore(s => s.audioDuration);
@@ -844,7 +848,7 @@ export function MVPreview({ mode }: { mode?: 'lyrics-video' | 'music-video' }) {
               Lyrics Video retains its explicit adjustment mode and resize handle. */}
           {editableVideo && (videoMode === 'music-video' || adjustVideo) && (
             <div
-              className={`absolute inset-0 z-30 touch-none select-none ${adjustmentGesture.current ? 'cursor-grabbing' : 'cursor-grab'} ${videoMode === 'lyrics-video' ? 'border-2 border-accent/70' : ''}`}
+              className={`absolute inset-x-0 bottom-0 top-11 z-30 touch-none select-none ${adjustmentGesture.current ? 'cursor-grabbing' : 'cursor-grab'} ${videoMode === 'lyrics-video' ? 'border-2 border-accent/70' : ''}`}
               aria-label={videoMode === 'music-video' ? 'Drag video up or down to reposition crop' : 'Drag to reposition video'}
               title={videoMode === 'music-video' ? 'Drag up or down to reposition video' : undefined}
               onPointerDown={e => startAdjustment(e, 'move')}
@@ -863,6 +867,8 @@ export function MVPreview({ mode }: { mode?: 'lyrics-video' | 'music-video' }) {
               )}
             </div>
           )}
+
+          {videoMode === 'music-video' && <OverlayStageHandle stageWidth={stageDimensions.width} stageHeight={stageDimensions.height} />}
 
           {/* Transport appears only on the video surface, never under a dialog. */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
@@ -889,7 +895,7 @@ export function MVPreview({ mode }: { mode?: 'lyrics-video' | 'music-video' }) {
           <div className="absolute top-2 left-2 flex items-center gap-1.5 z-20 pointer-events-none">
             <div className="bg-[#0e1115]/90 backdrop-blur-md px-2 py-0.5 rounded text-[#f0f3f6] font-mono text-[9px] font-semibold shadow-md border border-[#232933]">
               <span className="text-accent mr-1 font-bold">TC</span>
-              {formatTime(currentTime)} / {formatTime(audioDuration || 0)}
+              <span ref={timecodeRef}>{formatTime(currentTime)}</span> / {formatTime(audioDuration || 0)}
             </div>
           </div>
 

@@ -558,7 +558,7 @@ export function InteractiveStageOverlay({ stageWidth, stageHeight, filterKeys, m
       {/* ========================================================================= */}
       {/* CANVA / CAPCUT STYLE SMART GUIDES CONTROLS TOOLBAR (4.4) */}
       {/* ========================================================================= */}
-      <div className="absolute top-2.5 right-2.5 z-40 flex items-center gap-1.5 pointer-events-auto">
+      <div className="absolute top-2.5 right-12 z-40 flex items-center gap-1.5 pointer-events-auto">
         {/* Toggleable Settings Pill */}
         <div className="flex items-center rounded-lg bg-[#0e1115]/90 border border-[#232933] shadow-xl backdrop-blur-md p-0.5 text-[#9aa2ae]">
           {/* Smart Guides Toggle */}
