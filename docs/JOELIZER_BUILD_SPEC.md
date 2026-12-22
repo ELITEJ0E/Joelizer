@@ -9,7 +9,7 @@
 - Overlay track: titles, pictures, picture-in-picture video, blend modes, drag on the preview.
 - Ripple delete, magnetic main track, trim before/after playhead, freeze frame, multi-delete, gap-only auto-fill.
 - Inspector for the selected clip or title. Song sections drawn as bands on the ruler.
-- Playhead and timecode no longer re-render React; project saving is debounced; studios load on demand (first-load JavaScript 864 KB → 161 KB compressed).
+- Playhead and timecode no longer re-render React; project saving is debounced; the single 864 KB (compressed) script is split so each studio loads on demand.
 - Portable project file (`.joelizer`), `colab/render.mjs`, `colab/Joelizer_Render.ipynb`, `docs/CLOUD_RENDER.md`.
 
 **Changed from this spec**
