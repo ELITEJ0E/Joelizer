@@ -1,6 +1,6 @@
 # Rendering outside the browser tab
 
-Joelizer's normal export runs in your browser and uses your own computer. That stays the default: it is free, needs no account, and after the December 2026 exporter fix it is the fastest option on most desktops.
+Joelizer's normal export runs in your browser and uses your own computer. That stays the default: it is free and needs no account. A desktop with a graphics card can decode and encode video in hardware there, which a free notebook cannot.
 
 For long videos, or to keep a slow laptop free, you can render a project somewhere else.
 

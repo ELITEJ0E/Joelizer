@@ -1,5 +1,30 @@
 # Joelizer build spec
 
+## Status after the first build pass (22 Dec 2026, branch `joelizer-v2`)
+
+**Done and tested in Chrome**
+- B1 one decoder per clip (same-file crossfade test: 32.6 s → 6.1 s), with a browser regression test.
+- B2, B3, B4, B5, B6, B7, B8, B10, B13. B9 partly: the exporter snapshots the lyric-design store at start; `lyricsEngine.ts` still reads `useStore`.
+- Shared drawing for preview and browser export: 16 transitions, clip look (9 filters, colour, blur, opacity, rotation, flip), in/out animations.
+- Overlay track: titles, pictures, picture-in-picture video, blend modes, drag on the preview.
+- Ripple delete, magnetic main track, trim before/after playhead, freeze frame, multi-delete, gap-only auto-fill.
+- Inspector for the selected clip or title. Song sections drawn as bands on the ruler.
+- Playhead and timecode no longer re-render React; project saving is debounced; studios load on demand (first-load JavaScript 864 KB → 161 KB compressed).
+- Portable project file (`.joelizer`), `colab/render.mjs`, `colab/Joelizer_Render.ipynb`, `docs/CLOUD_RENDER.md`.
+
+**Changed from this spec**
+- Section 5 (GPU encoding): measured and dropped as the default. Chrome encoding ran at about 17 fps and raw frames to ffmpeg at about 8 fps on the same machine, so the notebook uses Chrome encoding. `--encoder nvenc` remains as an untested experiment.
+- Section 3 (WebGL engine, project format v2, transport module): not built. Features were added to the existing shared Canvas 2D path instead, which already serves preview and browser export.
+
+**Not done yet**
+- Keyframes, speed curves, reverse, chroma key, masks, LUT import, effect track, compound clips, templates, proxies, audio fades and ducking, beat-cut tool.
+- Remotion server export does not draw the new look, animations, overlays or new transitions. Use browser export or the render script.
+- B11 (invented waveform shown when audio cannot be decoded), B12 beyond renaming the provider labels.
+- Export in a Web Worker, writing straight to disk, the full visual redesign and the phone layout.
+- The Colab notebook has not been run on Colab.
+
+---
+
 Written 22 Dec 2026 against commit `dd57111` (3 Dec 2026). This is the input for the implementation pass. No repo code has been changed yet.
 
 **Goal:** much faster exports without a paid server, an editor that feels smooth, and the CapCut features that matter for music videos and lyric videos.
