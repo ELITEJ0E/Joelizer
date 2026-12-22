@@ -70,6 +70,11 @@ export class FastMp4Source {
     this.codec = config.codec || 'unknown';
   }
 
+  /** A second decoder over the same demuxed samples (no extra download or memory copy). */
+  fork(): FastMp4Source {
+    return new FastMp4Source(this.samples, this.config);
+  }
+
   static async open(url: string): Promise<FastMp4Source> {
     if (typeof VideoDecoder === 'undefined') throw new Error('WebCodecs decoding unavailable');
     // MP4Box needs the complete byte stream for random access to keyframes.

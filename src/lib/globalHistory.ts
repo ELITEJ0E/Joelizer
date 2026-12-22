@@ -3,12 +3,14 @@ import { useMVStore, TimelineClip, TimelineText } from '../store/useMVStore';
 import { useLyricsVideoStore } from '../store/useLyricsVideoStore';
 import { LyricLine, LyricsSettings, BackgroundSettings, VisualizerSettings } from '../store/useStore';
 import { useEffect, useState } from 'react';
+import type { MVOverlayItem } from './mvOverlays';
 
 export interface GlobalProjectSnapshot {
   timestamp: number;
   description: string;
   // MV Studio state
   timelineClips: TimelineClip[];
+  overlayItems?: MVOverlayItem[];
   soundtrackSpeed?: number;
   wordTimings: TimelineText[];
   // Main Store state
@@ -42,6 +44,7 @@ class GlobalHistoryManager {
       timestamp: Date.now(),
       description,
       timelineClips: JSON.parse(JSON.stringify(mvState.timelineClips || [])),
+      overlayItems: JSON.parse(JSON.stringify(mvState.overlayItems || [])),
       soundtrackSpeed: mvState.soundtrackSpeed,
       wordTimings: JSON.parse(JSON.stringify(mvState.wordTimings || [])),
       lyricsLines: JSON.parse(JSON.stringify(mainState.lyricsSettings?.lines || [])),
@@ -118,6 +121,7 @@ class GlobalHistoryManager {
     // 1. Restore MV Store (Clips and word timings)
     useMVStore.setState({
       timelineClips: JSON.parse(JSON.stringify(snapshot.timelineClips || [])),
+      overlayItems: JSON.parse(JSON.stringify(snapshot.overlayItems || [])),
       soundtrackSpeed: snapshot.soundtrackSpeed ?? 1,
       wordTimings: JSON.parse(JSON.stringify(snapshot.wordTimings || [])),
     });

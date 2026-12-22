@@ -5,12 +5,44 @@ import { saveMVAssetToStorage, removeMVAssetFromStorage, loadMVAssetsFromStorage
 import { useStore } from './useStore';
 import { globalHistory } from '../lib/globalHistory';
 import { getClipSpeed, retimeClips } from '../lib/clipSpeed';
+import type { MVClipLook } from '../lib/mvClipLook';
+import type { MVTransitionType } from '../lib/mvTransitions';
+import type { MVOverlayItem } from '../lib/mvOverlays';
 const MV_STORAGE_KEY = 'mv-studio-storage';
 let mvProjectDeleteEpoch = 0;
 export function invalidateMVAssetHydration(){mvProjectDeleteEpoch++;}
 
 /** Upgrade existing session projects once, before Zustand rehydrates local data. */
+function debouncedStorage(target: Storage, delay = 600): Storage {
+  const pending = new Map<string, string>();
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const flush = () => {
+    if (timer) { clearTimeout(timer); timer = null; }
+    for (const [key, value] of pending) {
+      try { target.setItem(key, value); } catch (error) { console.warn('[MVStore] Could not save project:', error); }
+    }
+    pending.clear();
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+  }
+  return {
+    get length() { return target.length; },
+    key: (index: number) => target.key(index),
+    clear: () => { pending.clear(); target.clear(); },
+    getItem: (key: string) => pending.has(key) ? pending.get(key)! : target.getItem(key),
+    removeItem: (key: string) => { pending.delete(key); target.removeItem(key); },
+    setItem: (key: string, value: string) => {
+      pending.set(key, value);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(flush, delay);
+    }
+  } as Storage;
+}
+let persistentMVStorage: Storage | null = null;
 function getPersistentMVStorage(): Storage {
+  if (persistentMVStorage) return persistentMVStorage;
   const permanent = window.localStorage;
   try {
     const previous = window.sessionStorage.getItem(MV_STORAGE_KEY);
@@ -24,7 +56,8 @@ function getPersistentMVStorage(): Storage {
   } catch (error) {
     console.warn('[MVStore] Could not migrate previous session:', error);
   }
-  return permanent;
+  persistentMVStorage = debouncedStorage(permanent);
+  return persistentMVStorage;
 }
 
 
@@ -44,7 +77,7 @@ export interface MediaAsset {
   status: 'pending' | 'analyzing' | 'ready' | 'error';
 }
 
-export interface TimelineClip {
+export interface TimelineClip extends MVClipLook {
   id: string;
   assetId: string;
   startTime: number; // Start time on timeline
@@ -69,7 +102,7 @@ export interface TimelineClip {
   offsetY?: number;
   type?: 'video' | 'image' | 'vinyl-lyrics' | 'visualizer';
   effect?: 'ken-burns-in' | 'ken-burns-out' | 'pan-left' | 'pan-right' | 'pan-up' | 'pan-down' | 'none';
-  transition?: 'cut' | 'fade' | 'dissolve' | 'glitch' | 'crossfade' | 'morph' | 'slide' | 'zoom';
+  transition?: MVTransitionType;
   transitionDuration?: number;
 }
 
@@ -301,6 +334,22 @@ export interface MVProjectState {
   copyTimelineClip: (id: string) => void;
   pasteTimelineClip: (atTime: number) => void;
   splitTimelineClip: (id: string, splitTime: number) => void;
+  /** Remove several clips as one edit. With ripple, later clips close the gap. */
+  removeTimelineClips: (ids: string[], ripple?: boolean) => number;
+  /** Trim the part of a clip before ('left') or after ('right') the playhead. */
+  trimClipAtPlayhead: (id: string, side: 'left' | 'right', time: number, ripple?: boolean) => boolean;
+  closeTimelineGaps: () => void;
+  /** Main track closes gaps automatically after delete and trim. */
+  magneticTimeline: boolean;
+  setMagneticTimeline: (enabled: boolean) => void;
+  // Overlay track: titles, pictures and picture-in-picture video
+  overlayItems: MVOverlayItem[];
+  selectedOverlayId: string | null;
+  setSelectedOverlayId: (id: string | null) => void;
+  addOverlayItem: (item: MVOverlayItem) => void;
+  updateOverlayItem: (id: string, updates: Partial<MVOverlayItem>) => void;
+  removeOverlayItem: (id: string) => void;
+  setOverlayItems: (items: MVOverlayItem[]) => void;
   timelineHistory: TimelineClip[][];
   historyIndex: number;
   commitTimeline: () => void;
@@ -478,7 +527,8 @@ export const useMVStore = create<MVProjectState>()(persist((set) => ({
     removeMVAssetFromStorage(id);
     set((s) => ({
       videoAssets: s.videoAssets.filter((v) => v.id !== id),
-      timelineClips: s.timelineClips.filter((c) => c.assetId !== id)
+      timelineClips: s.timelineClips.filter((c) => c.assetId !== id),
+      overlayItems: s.overlayItems.filter((item) => item.assetId !== id)
     }));
   },
   rehydrateMVAssets: async () => {
@@ -527,6 +577,8 @@ export const useMVStore = create<MVProjectState>()(persist((set) => ({
     set({
       videoAssets: [],
       timelineClips: [],
+      overlayItems: [],
+      selectedOverlayId: null,
       selectedClipId: null,
       copiedTimelineClip: null,
       timelineHistory: [[]],
@@ -676,6 +728,89 @@ export const useMVStore = create<MVProjectState>()(persist((set) => ({
     const inserted = cloneTimelineClip(source, start);
     return { timelineClips: placed([...state.timelineClips, inserted]), selectedClipId: inserted.id };
   }),
+  removeTimelineClips: (ids, ripple) => {
+    let removed = 0;
+    set(state => {
+      const doomed = state.timelineClips.filter(c => ids.includes(c.id) && !c.locked);
+      removed = doomed.length;
+      if (!removed) return state;
+      const gone = new Set(doomed.map(c => c.id));
+      const kept = placed(state.timelineClips.filter(c => !gone.has(c.id)));
+      const useRipple = ripple ?? state.magneticTimeline;
+      if (!useRipple) return { timelineClips: kept, selectedClipId: gone.has(state.selectedClipId ?? '') ? null : state.selectedClipId };
+      let previousEnd = 0;
+      const closed = kept.map(clip => {
+        if (clip.locked) { previousEnd = Math.max(previousEnd, clip.endTime); return clip; }
+        const shift = doomed.filter(d => d.endTime <= clip.startTime + 1e-6)
+          .reduce((sum, d) => sum + (d.endTime - d.startTime), 0);
+        const start = roundTime(Math.max(previousEnd, clip.startTime - shift));
+        const moved = start === clip.startTime ? clip
+          : { ...clip, startTime: start, endTime: roundTime(start + (clip.endTime - clip.startTime)) };
+        previousEnd = moved.endTime;
+        return moved;
+      });
+      return { timelineClips: closed, selectedClipId: gone.has(state.selectedClipId ?? '') ? null : state.selectedClipId };
+    });
+    return removed;
+  },
+  trimClipAtPlayhead: (id, side, time, ripple) => {
+    let applied = false;
+    set(state => {
+      const clip = state.timelineClips.find(c => c.id === id);
+      if (!clip || clip.locked || time <= clip.startTime + MIN_CLIP_SECONDS || time >= clip.endTime - MIN_CLIP_SECONDS) return state;
+      applied = true;
+      const speed = getClipSpeed(clip);
+      const useRipple = ripple ?? state.magneticTimeline;
+      const cut = roundTime(side === 'left' ? time - clip.startTime : clip.endTime - time);
+      const trimmed: TimelineClip = side === 'left'
+        ? { ...clip, trimStart: roundTime(clip.trimStart + (time - clip.startTime) * speed),
+            startTime: useRipple ? clip.startTime : roundTime(time),
+            endTime: useRipple ? roundTime(clip.endTime - cut) : clip.endTime,
+            editOrigin: 'manual', manuallyEdited: true }
+        : { ...clip, endTime: roundTime(time), trimEnd: roundTime(clip.trimStart + (time - clip.startTime) * speed),
+            editOrigin: 'manual', manuallyEdited: true };
+      let blocked = false;
+      const clips = placed(state.timelineClips).map(c => {
+        if (c.id === id) return trimmed;
+        if (!useRipple || blocked || c.startTime < clip.endTime - 1e-6) return c;
+        if (c.locked) { blocked = true; return c; }
+        return { ...c, startTime: roundTime(c.startTime - cut), endTime: roundTime(c.endTime - cut) };
+      });
+      return { timelineClips: clips };
+    });
+    return applied;
+  },
+  closeTimelineGaps: () => set(state => {
+    let previousEnd = 0;
+    return { timelineClips: placed(state.timelineClips).map(clip => {
+      if (clip.locked) { previousEnd = Math.max(previousEnd, clip.endTime); return clip; }
+      const start = roundTime(previousEnd);
+      const moved = clip.startTime <= start + 1e-6 ? clip
+        : { ...clip, startTime: start, endTime: roundTime(start + (clip.endTime - clip.startTime)) };
+      previousEnd = moved.endTime;
+      return moved;
+    }) };
+  }),
+  magneticTimeline: false,
+  setMagneticTimeline: (magneticTimeline) => set({ magneticTimeline }),
+  overlayItems: [],
+  selectedOverlayId: null,
+  setSelectedOverlayId: (selectedOverlayId) => set({ selectedOverlayId }),
+  addOverlayItem: (item) => set(state => ({ overlayItems: [...state.overlayItems, item], selectedOverlayId: item.id, selectedClipId: null })),
+  updateOverlayItem: (id, updates) => set(state => ({
+    overlayItems: state.overlayItems.map(item => {
+      if (item.id !== id || (item.locked && updates.locked === undefined)) return item;
+      const next = { ...item, ...updates };
+      next.startTime = Math.max(0, roundTime(next.startTime));
+      next.endTime = Math.max(next.startTime + MIN_CLIP_SECONDS, roundTime(next.endTime));
+      return next;
+    })
+  })),
+  removeOverlayItem: (id) => set(state => ({
+    overlayItems: state.overlayItems.filter(item => item.id !== id),
+    selectedOverlayId: state.selectedOverlayId === id ? null : state.selectedOverlayId
+  })),
+  setOverlayItems: (overlayItems) => set({ overlayItems }),
   duplicateTimelineClip: (id) => set(state => {
     const clip = state.timelineClips.find(c => c.id === id);
     if (!clip) return state;
@@ -724,6 +859,8 @@ export const useMVStore = create<MVProjectState>()(persist((set) => ({
     videoAssets: state.videoAssets.filter(asset => /^https?:\/\//.test(asset.url))
       .map(({ file: _file, ...asset }) => asset),
     timelineClips: state.timelineClips,
+    overlayItems: state.overlayItems,
+    magneticTimeline: state.magneticTimeline,
     soundtrackSpeed: state.soundtrackSpeed,
     visTrackVisible:state.visTrackVisible,lyrTrackVisible:state.lyrTrackVisible,
     soundtrackMuted:state.soundtrackMuted,soundtrackVolume:state.soundtrackVolume,showSoundtrackWaveform:state.showSoundtrackWaveform,
