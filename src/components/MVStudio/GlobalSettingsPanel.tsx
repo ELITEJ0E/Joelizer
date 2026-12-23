@@ -230,7 +230,7 @@ function LyricsSettingsPanel() {
             key={tab.id}
             onClick={() => setActiveSubTab(tab.id as any)}
             className={cn(
-              "flex-1 py-1.5 rounded text-[10px] font-bold uppercase tracking-wider transition-all whitespace-nowrap",
+              "flex-1 py-1.5 rounded text-[9px] font-bold uppercase tracking-wider transition-all whitespace-nowrap",
               activeSubTab === tab.id 
                 ? "bg-white/20 text-white shadow" 
                 : "text-slate-400 hover:text-white hover:bg-white/10"
@@ -374,12 +374,12 @@ function LogoSettingsPanel() {
               updateSettings({ image: url });
             }
           }}
-          className="w-full text-xs text-slate-400 file:mr-3.5 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-[10px] file:font-bold file:uppercase file:tracking-widest file:bg-white/10 file:text-white hover:file:bg-white/15 cursor-pointer transition-glass"
+          className="w-full text-xs text-slate-400 file:mr-3.5 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-[9px] file:font-bold file:uppercase file:tracking-widest file:bg-white/10 file:text-white hover:file:bg-white/15 cursor-pointer transition-glass"
         />
         {settings.image && (
           <button 
             onClick={() => updateSettings({ image: null })}
-            className="mt-3 text-[10px] font-bold uppercase tracking-widest text-[#ff0055] hover:text-[#ff0055]/80 flex items-center gap-1 transition-colors"
+            className="mt-3 text-[9px] font-bold uppercase tracking-widest text-[#ff0055] hover:text-[#ff0055]/80 flex items-center gap-1 transition-colors"
           >
             <Trash2 size={11} />
             <span>Remove Watermark</span>

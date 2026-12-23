@@ -36,6 +36,9 @@ const EXPORT_VIDEO_PRESETS: Record<VideoQualityPreset, { resolution: ExportResol
   '2160-max': { resolution: '2160p', quality: 'maximum' }
 };
 
+/** Opens the notebook from the main branch, ready to run. */
+const CLOUD_NOTEBOOK_URL = 'https://colab.research.google.com/github/ELITEJ0E/Joelizer/blob/main/colab/Joelizer_Render.ipynb';
+
 export function ExportModal({ onClose }: { onClose: () => void }) {
   const { handleClose } = usePopstateModal(true, onClose);
   
@@ -68,9 +71,9 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
   const [resolution, setResolution] = useState<ExportResolutionType>('1080p');
   // Browser MediaRecorder often drops frames at 1080p/60 on midrange hardware.
   // Prefer 60 FPS by default; 30 FPS remains available for hardware compatibility.
-  const [fps, setFps] = useState<30 | 60>(30);
-  const [exportQuality, setExportQuality] = useState<ExportQualityType>('high');
-  const [videoQualityPreset, setVideoQualityPreset] = useState<VideoQualityPreset>('1080-high');
+  const [fps, setFps] = useState<30 | 60>(60);
+  const [exportQuality, setExportQuality] = useState<ExportQualityType>('maximum');
+  const [videoQualityPreset, setVideoQualityPreset] = useState<VideoQualityPreset>('1080-max');
   const [offlineAvailable, setOfflineAvailable] = useState<boolean | null>(null);
   const [highResPreflight, setHighResPreflight] = useState<'checking' | 'supported' | 'unsupported' | null>(null);
   const chooseVideoQuality = (preset: VideoQualityPreset) => {
@@ -131,7 +134,19 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
   }, [resolution, aspectRatio, fps, offlineAvailable]);
   const [exportMode, setExportMode] = useState<ExportModeType>('lyrics-video');
   const [allowSilentExport, setAllowSilentExport] = useState(false);
-  const [bundleStatus, setBundleStatus] = useState<string | null>(null);
+  const [cloudFile, setCloudFile] = useState<{ state: 'idle' | 'working' | 'saved' | 'error'; message: string }>({ state: 'idle', message: '' });
+  const saveCloudFile = async () => {
+    try {
+      setCloudFile({ state: 'working', message: 'Collecting media…' });
+      const { buildProjectBundle } = await import('../../lib/projectBundle');
+      const bundle = await buildProjectBundle({ resolution, fps, quality: exportQuality, mode: exportMode,
+        onProgress: message => setCloudFile({ state: 'working', message }) });
+      downloadFile(bundle.blob, bundle.fileName, 'application/zip');
+      setCloudFile({ state: 'saved', message: `Saved ${bundle.fileName} (${Math.max(0.1, bundle.blob.size / 1e6).toFixed(1)} MB)` });
+    } catch (error) {
+      setCloudFile({ state: 'error', message: error instanceof Error ? error.message : 'Could not save the project file' });
+    }
+  };
 
   // Lyrics Export State
   const [selectedLyricFormat, setSelectedLyricFormat] = useState<LyricFormatType>('lrc');
@@ -773,8 +788,8 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
                       value={fps}
                       onChange={event => setFps(Number(event.target.value) === 60 ? 60 : 30)}
                       className="h-10 w-full appearance-auto rounded-lg border border-white/15 bg-[#171c23] px-3 pr-2 text-xs text-white outline-none focus:border-emerald-400 focus-visible:ring-2 focus-visible:ring-emerald-400/30 disabled:opacity-50">
-                      <option value={30}>30 FPS · Standard</option>
-                      <option value={60}>60 FPS · For 60 FPS footage</option>
+                      <option value={60}>60 FPS · Standard</option>
+                      <option value={30}>30 FPS · Compatibility</option>
                     </select>
                   </div>
                 </div>
@@ -866,30 +881,34 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
                   <Download size={16} className="inline mr-2" />
                   Export video
                 </button>
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-slate-400">
-                  <button type="button" disabled={!!bundleStatus && bundleStatus !== 'done'}
-                    onClick={async () => {
-                      try {
-                        setBundleStatus('Collecting media …');
-                        const { buildProjectBundle } = await import('../../lib/projectBundle');
-                        const bundle = await buildProjectBundle({ resolution, fps, quality: exportQuality, mode: exportMode,
-                          onProgress: setBundleStatus });
-                        downloadFile(bundle.blob, bundle.fileName, 'application/zip');
-                        setBundleStatus('done');
-                      } catch (error) {
-                        setBundleStatus(null);
-                        setExportStage('error');
-                        setExportError(error instanceof Error ? error.message : 'Could not save the project file');
-                        setIsExporting(true);
-                      }
-                    }}
-                    className="rounded px-1 py-0.5 text-slate-300 underline decoration-slate-600 underline-offset-2 hover:text-white disabled:opacity-60">
-                    Save project file for cloud render
-                  </button>
-                  <span role="status">{bundleStatus === 'done'
-                    ? 'Saved. Open it with the notebook in the colab folder.'
-                    : bundleStatus || 'Renders on a free notebook or another computer.'}</span>
-                </div>
+
+                <details className="group rounded-lg border border-white/10 bg-white/[0.02]">
+                  <summary className="flex cursor-pointer items-center justify-between gap-2 px-3 py-2.5 text-xs text-slate-300 marker:hidden">
+                    <span>Render in the cloud <span className="text-slate-500">(free, for slow computers)</span></span>
+                    <span className="text-slate-400">Google Colab</span>
+                  </summary>
+                  <ol className="space-y-2 border-t border-white/10 p-3 text-xs text-slate-300">
+                    <li className="space-y-1">
+                      <button type="button" onClick={saveCloudFile} disabled={!hasAudio || cloudFile.state === 'working'}
+                        className="flex min-h-9 w-full items-center justify-center gap-2 rounded-lg border border-white/15 px-3 text-slate-200 hover:bg-white/10 disabled:opacity-50">
+                        1. Save project file
+                      </button>
+                      {cloudFile.state !== 'idle' && (
+                        <p role={cloudFile.state === 'error' ? 'alert' : 'status'}
+                          className={cloudFile.state === 'error' ? 'text-red-300' : 'text-slate-400'}>{cloudFile.message}</p>
+                      )}
+                    </li>
+                    <li>
+                      <a href={CLOUD_NOTEBOOK_URL} target="_blank" rel="noopener noreferrer"
+                        className="flex min-h-9 w-full items-center justify-center gap-2 rounded-lg border border-white/15 px-3 text-slate-200 hover:bg-white/10">
+                        2. Open Google Colab
+                      </a>
+                    </li>
+                    <li className="text-slate-400">
+                      3. In Colab, choose Runtime → Run all, then pick the saved file. The MP4 downloads when it is done. You need a Google account.
+                    </li>
+                  </ol>
+                </details>
               </div>
             )}
           </>

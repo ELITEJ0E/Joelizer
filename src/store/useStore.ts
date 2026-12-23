@@ -432,7 +432,12 @@ export const useStore = create<ProjectState>((set, get) => ({
   resetVisualizerSettings: () => set({ visualizerSettings: defaultVisualizerSettings }),
   
   setCurrentTime: (currentTime) => set({ currentTime }),
-  setAudioDuration: (audioDuration) => set({ audioDuration }),
+  setAudioDuration: (audioDuration) => set((state) => ({
+    audioDuration,
+    // A full-length export range follows the real song length once it is known.
+    ...(state.exportRangeEnd !== null && Math.abs(state.exportRangeEnd - (state.audioDuration || 0)) < 0.02
+      ? { exportRangeEnd: audioDuration } : {})
+  })),
   setIsPlaying: (isPlaying) => set({ isPlaying }),
   setIsLooping: (isLooping) => set({ isLooping }),
   setLrcPlaybackRate: (rate) => set({ lrcPlaybackRate: Number.isFinite(rate) ? Math.max(0.5, Math.min(2, rate)) : 1 }),

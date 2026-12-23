@@ -103,7 +103,7 @@ export function TemplatesModal({ isOpen, onClose }: TemplatesModalProps) {
                   </div>
 
                   {tmpl.badge && (
-                    <span className="text-[10px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
+                    <span className="text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
                       <Flame size={10} />
                       {tmpl.badge}
                     </span>
@@ -117,7 +117,7 @@ export function TemplatesModal({ isOpen, onClose }: TemplatesModalProps) {
 
                 {/* Bottom Row */}
                 <div className="flex items-center justify-between z-10 pt-2 border-t border-white/5">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                  <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest">
                     {tmpl.category}
                   </span>
 

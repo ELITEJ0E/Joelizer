@@ -6,7 +6,7 @@ import {globalHistory} from './globalHistory';
 import {replaceMVWorkspaceStorage,saveLyricsToStorage} from './storage';
 
 const mainKeys=['name','aspectRatio','layers','visualizerSettings','backgroundSettings','lyricsSettings','logoSettings','albumArt','audioUrl','audioDuration','audioFile','exportResolutionOverride','exportRangeStart','exportRangeEnd'] as const;
-const mvKeys=['videoAssets','timelineClips','overlayItems','magneticTimeline','style','pacing','beatSync','captionLineCount','editSeed','songAnalysis','wordTimings','autoTransitions','defaultTransition','transitionDuration','soundtrackSpeed','soundtrackMuted','soundtrackVolume','showSoundtrackWaveform','visTrackVisible','lyrTrackVisible','mediaSourceFilter','stockFolder'] as const;
+const mvKeys=['videoAssets','timelineClips','style','pacing','beatSync','captionLineCount','editSeed','songAnalysis','wordTimings','autoTransitions','defaultTransition','transitionDuration','soundtrackSpeed','soundtrackMuted','soundtrackVolume','showSoundtrackWaveform','visTrackVisible','lyrTrackVisible','mediaSourceFilter','stockFolder'] as const;
 const designKeys=['selectedTemplateId','selectedBackgroundPresetId','visibleLineCount','showArtwork','showVisualizer','showVinylRing','showLyrics','showMeta','bilingualEnabled','fadeInDuration','fadeOutDuration','fadeEasing','elementPositions','animationStyle','kineticPalette','kineticColor','kineticGlow','kineticIntensity','customBackground','typographyOverride','artworkOverride','animationOverride','showSafeArea'] as const;
 function pick<T extends object,K extends keyof T>(state:T,keys:readonly K[]):Pick<T,K>{
   return Object.fromEntries(keys.map(k=>[k,state[k]])) as Pick<T,K>;
@@ -210,7 +210,7 @@ async function apply(workspace:Workspace,urls:string[],id:string){
     thumbnail:a.thumbnail.startsWith('blob:')?'':a.thumbnail,isStock:a.isStock,sourceType:a.sourceType})),
     localAudio&&track?{blob:localAudio,name:track.name,artist:track.artist,duration:main.audioDuration}:null);
   useStore.getState().setIsPlaying(false);
-  useMVStore.setState({...mv,overlayItems:mv.overlayItems||[],magneticTimeline:mv.magneticTimeline??false,selectedOverlayId:null,selectedClipId:null,copiedTimelineClip:null,timelineHistory:[mv.timelineClips],historyIndex:0});
+  useMVStore.setState({...mv,selectedClipId:null,copiedTimelineClip:null,timelineHistory:[mv.timelineClips],historyIndex:0});
   useLyricsVideoStore.setState({...workspace.design,videoMode:useStore.getState().activeTab==='mv-studio'?'music-video':'lyrics-video',selectedElement:null,isAutoGenerating:false});
   useOverlayEffectsStore.setState({mv:workspace.overlay,lyrics:workspace.lyricsOverlay??useOverlayEffectsStore.getInitialState().lyrics});
   useStore.setState({...main,audioFile:localAudio,tracks:track?[track]:[],currentTrackIndex:0,currentTime:0,isPlaying:false,

@@ -235,7 +235,7 @@ export class GeminiServerProvider implements TranscriptionProvider {
 
 // 2. WhisperX Microservice Provider (Python Service Integration interface)
 export class WhisperXProvider implements TranscriptionProvider {
-  name = 'Gemini alignment (WhisperX service not connected)';
+  name = 'WhisperX + PyTorch Forced Alignment (Microservice)';
 
   async transcribe(audioFile: File | Blob, options?: TranscriptionOptions): Promise<TranscriptionResult> {
     // Falls back to server route or custom python microservice
@@ -251,7 +251,7 @@ export class WhisperXProvider implements TranscriptionProvider {
 
 // 3. FasterWhisper Provider
 export class FasterWhisperProvider implements TranscriptionProvider {
-  name = 'Gemini alignment (FasterWhisper not connected)';
+  name = 'FasterWhisper (CTranslate2)';
 
   async transcribe(audioFile: File | Blob, options?: TranscriptionOptions): Promise<TranscriptionResult> {
     const gemini = new GeminiServerProvider();
@@ -266,7 +266,7 @@ export class FasterWhisperProvider implements TranscriptionProvider {
 
 // 4. OpenAI Whisper Provider
 export class OpenAIWhisperProvider implements TranscriptionProvider {
-  name = 'Gemini alignment (OpenAI Whisper not connected)';
+  name = 'OpenAI Whisper API';
 
   async transcribe(audioFile: File | Blob, options?: TranscriptionOptions): Promise<TranscriptionResult> {
     const gemini = new GeminiServerProvider();

@@ -80,7 +80,7 @@ export function ClipSpeedPopover({ clip, anchor, onChange, onCommit, onClose, la
           <button type="button" disabled={clip.locked} onClick={() => { apply(1); onCommit(); }}
             title="Reset to normal speed" className="flex gap-1 items-center hover:text-emerald-300 disabled:opacity-40"><RotateCcw size={12} /> Reset</button>
         </div>
-        <p className="mt-2 text-[10px] leading-4 text-slate-500">{hint}</p>
+        <p className="mt-2 text-[9px] leading-4 text-slate-500">{hint}</p>
         {error && <p role="alert" className="mt-2 text-[10px] text-rose-400">{error}</p>}
       </div>
     </TimelinePopover>

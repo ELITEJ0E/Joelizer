@@ -23,13 +23,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// Test builds expose the stores so browser tests can drive the production bundle.
-if (import.meta.env.VITE_EXPOSE_STORES) {
-  void Promise.all([import('./store/useStore'), import('./store/useMVStore')]).then(([main, mv]) => {
-    (window as any).__joelizer = { useStore: main.useStore, useMVStore: mv.useMVStore };
-  });
-}
-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

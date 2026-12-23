@@ -100,7 +100,7 @@ export function TopBar({ onExport, onOpenAudioModal, onOpenShortcutsModal }: Top
               JOELIZER
             </span>
             <span 
-              className="text-[10px] font-mono font-semibold tracking-widest hidden md:inline"
+              className="text-[9px] font-mono font-semibold tracking-widest hidden md:inline"
               style={{ color: activeColor }}
             >
               PRO
@@ -161,7 +161,8 @@ export function TopBar({ onExport, onOpenAudioModal, onOpenShortcutsModal }: Top
               title="Change Canvas Aspect Ratio"
             >
               <Monitor size={12} style={{ color: activeColor }} />
-              <span>{aspectRatio}</span>
+              <span className="sm:hidden">{aspectRatio}</span>
+              <span className="hidden sm:inline"><SelectValue placeholder="Ratio" /></span>
             </SelectTrigger>
             <SelectContent className="bg-[#12161c] border-[#232933] text-[#f0f3f6] text-[11px] font-mono z-50">
               <SelectItem value="16:9">16:9 (Landscape)</SelectItem>

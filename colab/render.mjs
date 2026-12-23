@@ -9,14 +9,16 @@
  * compositor as the in-app exporter, so the picture matches the editor.
  *
  * Encoders:
- *   chrome  Default. Chrome decodes, draws and encodes H.264/AAC itself.
- *   x264    Experimental: raw frames go to ffmpeg/libx264.
- *   nvenc   Experimental: raw frames go to an NVIDIA GPU (h264_nvenc).
+ *   auto    Default. Chrome decodes, draws and encodes H.264/AAC. If the machine
+ *           has an NVIDIA GPU, three seconds of the project are first rendered
+ *           each way and the fastest way is used for the whole video.
+ *   chrome  Always Chrome, no GPU, no speed test.
+ *   x264    Raw frames go to ffmpeg/libx264 (slower; for comparison).
+ *   nvenc   Raw frames go to an NVIDIA GPU (h264_nvenc).
  *
- * Measured on a 2-core machine without a GPU (1080p30): chrome about 17 fps,
- * x264 about 8 fps. Decoding and drawing take most of the time, and moving
- * raw frames out of Chrome is slow, so a GPU encoder is unlikely to help.
- * Use --benchmark to compare on your own machine before choosing.
+ * Why the GPU has to prove itself: at 1080p30 with transitions, on 2 CPU cores,
+ * decoding took about 16 ms a frame, drawing 20 ms and encoding only 6 ms. A
+ * GPU encoder can only save part of those 6 ms.
  *
  * --workers N renders N parts of the timeline at once and joins them. It helps
  * on machines with 4 or more CPU cores and enough memory (each worker loads
@@ -37,10 +39,11 @@ const flag = (name, fallback) => { const i = args.indexOf(`--${name}`); return i
 const has = name => { const i = args.indexOf(`--${name}`); if (i >= 0) args.splice(i, 1); return i >= 0; };
 const outIndex = args.indexOf('-o');
 let output = outIndex >= 0 ? args.splice(outIndex, 2)[1] : null;
-let encoder = flag('encoder', 'chrome');
+let encoder = flag('encoder', 'auto');
 const workersFlag = flag('workers', null);
+const tryFlag = flag('try', null);
 const chromePath = flag('chrome', process.env.CHROME_PATH || null);
-const dist = path.resolve(flag('dist', path.join(root, 'dist')));
+const dist = path.resolve(flag('dist', path.join(root, 'dist-render')));
 const keep = has('keep-temp');
 const benchmark = has('benchmark');
 const bundlePath = args[0];
@@ -50,7 +53,7 @@ if (!bundlePath || has('help')) {
   process.exit(bundlePath ? 0 : 1);
 }
 if (!existsSync(bundlePath)) fail(`Project file not found: ${bundlePath}`);
-if (!existsSync(path.join(dist, 'render.html'))) fail('The render harness is not built. Run "npm ci" and "npm run build" in the Joelizer folder first.');
+if (!existsSync(path.join(dist, 'render.html'))) fail('The render harness is not built. Run "npm ci" and "npm run build:render" in the Joelizer folder first.');
 for (const tool of ['ffmpeg', 'ffprobe']) if (spawnSync(tool, ['-version']).status !== 0) fail(`${tool} is not installed.`);
 
 // ---- 1. Unpack and verify the project file ---------------------------------
@@ -95,18 +98,21 @@ function nvencWorks() {
     '-c:v', 'h264_nvenc', '-f', 'null', '-'], { timeout: 20000 });
   return test.status === 0;
 }
-if (encoder === 'auto') encoder = 'chrome';
 if (encoder === 'nvenc' && !nvencWorks()) fail('This machine has no working NVIDIA encoder (h264_nvenc). In Colab choose Runtime > Change runtime type > T4 GPU, or use --encoder x264.');
-if (!['chrome', 'x264', 'nvenc'].includes(encoder)) fail(`Unknown encoder "${encoder}".`);
+if (!['auto', 'chrome', 'x264', 'nvenc'].includes(encoder)) fail(`Unknown encoder "${encoder}".`);
 const cores = cpus().length;
 const workers = Math.max(1, Math.min(8, Math.floor(totalFrames / (fps * 2)) || 1, Number(workersFlag) || 1));
 const crf = project.exportQuality === 'maximum' ? 14 : project.exportQuality === 'balanced' ? 20 : 16;
 const colour = ['-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709',
   '-color_primaries', 'bt709', '-color_trc', 'bt709'];
-const videoArgs = encoder === 'nvenc'
+const videoArgsFor = codec => codec === 'nvenc'
   ? ['-c:v', 'h264_nvenc', '-preset', 'p5', '-tune', 'hq', '-rc', 'vbr', '-cq', String(crf + 3), '-b:v', '0', '-g', String(fps * 2)]
   : ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(crf), '-g', String(fps * 2)];
-console.log(`Encoder: ${encoder} · ${workers} render worker${workers > 1 ? 's' : ''} · ${cores} CPU cores`);
+const gpuName = () => {
+  const smi = spawnSync('nvidia-smi', ['--query-gpu=name', '--format=csv,noheader'], { timeout: 15000 });
+  return smi.status === 0 ? smi.stdout.toString().trim().split('\n')[0] : '';
+};
+console.log(`Machine: ${gpuName() || 'no NVIDIA GPU'} · ${workers} render worker${workers > 1 ? 's' : ''} · ${cores} CPU cores`);
 
 // ---- 3. Local server: harness, media, and frame intake ----------------------
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
@@ -167,16 +173,22 @@ const { createRequire } = await import('node:module');
 let chromium;
 try { ({ chromium } = createRequire(path.join(root, 'package.json'))('playwright')); }
 catch { try { ({ chromium } = createRequire(path.join(root, 'package.json'))('playwright-core')); } catch { fail('Playwright is not installed. Run "npm ci" in the Joelizer folder.'); } }
-const launch = { headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] };
+const baseArgs = ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'];
+const gpuArgs = ['--use-angle=vulkan', '--enable-features=Vulkan', '--disable-vulkan-surface', '--enable-gpu-rasterization'];
+const launchChrome = gpu => {
+  const options = { headless: true, args: gpu ? [...baseArgs, ...gpuArgs] : baseArgs };
+  return chromium.launch(chromePath ? { ...options, executablePath: chromePath } : { ...options, channel: 'chrome' });
+};
 let browser;
-try { browser = await chromium.launch(chromePath ? { ...launch, executablePath: chromePath } : { ...launch, channel: 'chrome' }); }
+try { browser = await launchChrome(false); }
 catch (error) { fail(`Could not start Google Chrome (${String(error.message).split('\n')[0]}). Install Google Chrome, or pass --chrome /path/to/chrome. Chromium without H.264 support cannot decode most clips.`); }
 
-const started = Date.now();
+let started = Date.now();
+let testing = false;
 const ticker = setInterval(() => {
   const doneFrames = [...progress.values()].reduce((sum, p) => sum + (p.frame || 0), 0);
   const seconds = (Date.now() - started) / 1000;
-  if (doneFrames) process.stdout.write(`\r  ${Math.min(doneFrames, totalFrames)} / ${totalFrames} frames · ${(doneFrames / seconds).toFixed(1)} fps · ${seconds.toFixed(0)} s   `);
+  if (doneFrames && !testing) process.stdout.write(`\r  ${Math.min(doneFrames, totalFrames)} / ${totalFrames} frames · ${(doneFrames / seconds).toFixed(1)} fps · ${seconds.toFixed(0)} s   `);
 }, 1000);
 const openPage = async () => {
   const page = await browser.newPage();
@@ -196,46 +208,103 @@ const ffmpegDone = child => new Promise((resolve, reject) => {
   child.on('error', reject);
   child.on('close', code => code === 0 ? resolve() : reject(new Error(`ffmpeg failed (${code}): ${log.trim().split('\n').slice(-3).join(' | ')}`)));
 });
-try {
-  const per = Math.ceil(totalFrames / workers);
-  if (encoder === 'chrome' && workers === 1) {
+const joinParts = async parts => {
+  const list = path.join(work, 'parts.txt');
+  writeFileSync(list, parts.map(part => `file '${part.replace(/'/g, "'\\''")}'`).join('\n'));
+  const mux = ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list];
+  if (hasAudio) mux.push('-i', audioPath, '-map', '0:v:0', '-map', '1:a:0', '-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-t', String(totalFrames / fps));
+  else mux.push('-map', '0:v:0');
+  mux.push('-c:v', 'copy', '-movflags', '+faststart', output);
+  await ffmpegDone(spawn('ffmpeg', mux));
+};
+/** Frames drawn in Chrome, encoded by ffmpeg. */
+const rawPart = async (codec, from, to, index, file, sendAudio) => {
+  const child = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${width}x${height}`,
+    '-framerate', String(fps), '-i', 'pipe:0', '-an', ...colour, ...videoArgsFor(codec), file], { stdio: ['pipe', 'ignore', 'pipe'] });
+  child.stdin.on('error', () => {});
+  encoders[index] = child;
+  const finished = ffmpegDone(child);
+  finished.catch(() => {});
+  try { await runPage({ mode: 'frames', from, to, warmup: Math.min(from, fps), sendAudio, worker: index }); }
+  finally { child.stdin.end(); }
+  await finished;
+};
+const per = Math.ceil(totalFrames / workers);
+const renderAll = async codec => {
+  progress.clear();
+  for (let i = 0; i < workers; i++) rmSync(chromeOut(i), { force: true });
+  if (codec === 'chrome' && workers === 1) {
     await runPage({ mode: 'webcodecs' });
     await ffmpegDone(spawn('ffmpeg', ['-y', '-loglevel', 'error', '-i', chromeOut(0), '-c', 'copy', '-movflags', '+faststart', output]));
-  } else if (encoder === 'chrome') {
+  } else if (codec === 'chrome') {
     // Parts are rendered side by side; the soundtrack is mixed once for the whole length.
     await Promise.all([
       project.audio?.url || project.videoClips.some(c => c.audioMuted === false) ? runPage({ mode: 'audio' }) : null,
       ...Array.from({ length: workers }, (_, i) =>
         runPage({ mode: 'webcodecs', from: i * per, to: Math.min(totalFrames, (i + 1) * per), worker: i }))
     ]);
-    const list = path.join(work, 'parts.txt');
-    writeFileSync(list, Array.from({ length: workers }, (_, i) => `file '${chromeOut(i).replace(/'/g, "'\\''")}'`).join('\n'));
-    const mux = ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list];
-    if (hasAudio) mux.push('-i', audioPath, '-map', '0:v:0', '-map', '1:a:0', '-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-t', String(totalFrames / fps));
-    else mux.push('-map', '0:v:0');
-    mux.push('-c:v', 'copy', '-movflags', '+faststart', output);
-    await ffmpegDone(spawn('ffmpeg', mux));
+    await joinParts(Array.from({ length: workers }, (_, i) => chromeOut(i)));
   } else {
-    const segments = [], waits = [];
-    for (let i = 0; i < workers; i++) {
-      const segment = path.join(work, `part-${String(i).padStart(2, '0')}.mp4`);
-      segments.push(segment);
-      const child = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${width}x${height}`,
-        '-framerate', String(fps), '-i', 'pipe:0', '-an', ...colour, ...videoArgs, segment], { stdio: ['pipe', 'ignore', 'pipe'] });
-      child.stdin.on('error', () => {});
-      encoders.push(child); waits.push(ffmpegDone(child));
-    }
-    await Promise.all(encoders.map(async (child, i) => {
-      try { await runPage({ mode: 'frames', from: i * per, to: Math.min(totalFrames, (i + 1) * per), warmup: fps, sendAudio: i === 0, worker: i }); }
-      finally { child.stdin.end(); }
-    }));
-    await Promise.all(waits);
-    const list = path.join(work, 'parts.txt');
-    writeFileSync(list, segments.map(s => `file '${s.replace(/'/g, "'\\''")}'`).join('\n'));
-    const mux = ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list];
-    if (hasAudio) mux.push('-i', audioPath, '-map', '0:v:0', '-map', '1:a:0', '-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-t', String(totalFrames / fps));
-    mux.push('-c:v', 'copy', '-movflags', '+faststart', output);
-    await ffmpegDone(spawn('ffmpeg', mux));
+    const parts = Array.from({ length: workers }, (_, i) => path.join(work, `part-${String(i).padStart(2, '0')}.mp4`));
+    await Promise.all(parts.map((file, i) => rawPart(codec, i * per, Math.min(totalFrames, (i + 1) * per), i, file, i === 0)));
+    await joinParts(parts);
+  }
+};
+/** The graphics chip Chrome draws with, or '' when it is drawing in software. */
+const chromeGpu = async () => {
+  const page = await browser.newPage();
+  try {
+    const name = await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl');
+      const info = gl?.getExtension('WEBGL_debug_renderer_info');
+      return info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+    });
+    return /swiftshader|llvmpipe|software/i.test(name) ? '' : name;
+  } finally { await page.close(); }
+};
+/** Render the same three seconds each way and keep the fastest. */
+async function pickFastest() {
+  const plain = { label: 'CPU only', codec: 'chrome', gpu: false };
+  // --try chrome,x264 runs the comparison without a GPU (used by the tests).
+  const forced = tryFlag ? tryFlag.split(',').map(codec => ({ label: codec, codec, gpu: false })) : null;
+  if (!forced && (!gpuName() || totalFrames < fps * 20)) return plain;
+  const ways = forced || [plain, { label: 'GPU drawing', codec: 'chrome', gpu: true },
+    ...(nvencWorks() ? [{ label: 'GPU encoding', codec: 'nvenc', gpu: false }] : [])];
+  const length = Math.min(totalFrames, fps * 3), from = Math.floor((totalFrames - length) / 2), index = 90;
+  let best = null, onGpu = false;
+  testing = true;
+  console.log('Speed test: the same 3 seconds of your project, each way');
+  for (const way of ways) {
+    try {
+      if (way.gpu !== onGpu) { await browser.close(); browser = await launchChrome(way.gpu); onGpu = way.gpu; }
+      if (way.gpu && !await chromeGpu()) throw new Error('Chrome cannot use this GPU');
+      const begin = Date.now();
+      if (way.codec === 'chrome') await runPage({ mode: 'webcodecs', from, to: from + length, worker: index });
+      else await rawPart(way.codec, from, from + length, index, path.join(work, 'test.mp4'), false);
+      const speed = length / ((Date.now() - begin) / 1000);
+      console.log(`  ${way.label}: ${speed.toFixed(1)} frames per second`);
+      if (!best || speed > best.speed) best = { ...way, speed };
+    } catch (error) { console.log(`  ${way.label}: not available (${String(error.message).split('\n')[0].slice(0, 120)})`); }
+  }
+  testing = false;
+  best ||= plain;
+  if (best.gpu !== onGpu) { await browser.close(); browser = await launchChrome(best.gpu); }
+  console.log(`Using: ${best.label}`);
+  return best;
+}
+let used;
+try {
+  used = encoder === 'auto' ? await pickFastest() : { label: encoder, codec: encoder, gpu: false };
+  started = Date.now();
+  try { await renderAll(used.codec); }
+  catch (error) {
+    if (encoder !== 'auto' || (used.codec === 'chrome' && !used.gpu)) throw error;
+    console.log(`\n${used.label} stopped (${String(error.message).split('\n')[0].slice(0, 160)}). Starting again on the CPU.`);
+    await browser.close().catch(() => {});
+    browser = await launchChrome(false); hasAudio = false;
+    used = { label: 'CPU only', codec: 'chrome', gpu: false };
+    started = Date.now();
+    await renderAll('chrome');
   }
 } catch (error) {
   clearInterval(ticker);
@@ -260,5 +329,5 @@ const seconds = (Date.now() - started) / 1000;
 console.log(`\nDone: ${output}`);
 console.log(`  ${frames} frames, ${video.width}×${video.height}, ${audio ? audio.codec_name + ' audio' : 'no audio'}, ${(Number(probe.format.size) / 1e6).toFixed(1)} MB`);
 console.log(`  Rendered in ${seconds.toFixed(1)} s (${(frames / seconds).toFixed(1)} fps, ${(project.exportRange.duration / seconds).toFixed(2)}× real time)`);
-if (benchmark) console.log(JSON.stringify({ encoder, workers, seconds: +seconds.toFixed(1), fps: +(frames / seconds).toFixed(1) }));
+if (benchmark) console.log(JSON.stringify({ encoder: used.codec, gpu: used.gpu || used.codec === 'nvenc', workers, seconds: +seconds.toFixed(1), fps: +(frames / seconds).toFixed(1) }));
 process.exit(0);

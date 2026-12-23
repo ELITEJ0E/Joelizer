@@ -47,7 +47,7 @@ export function LeftPanel({ onLayerSelect }: { onLayerSelect?: () => void }) {
         <button 
           onClick={() => setIsTemplatesOpen(true)}
           title="Templates & Presets"
-          className="group bg-white/[0.04] border border-white/10 hover:border-white/20 hover:bg-white/[0.08] text-white text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded transition-all flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer shrink-0"
+          className="group bg-white/[0.04] border border-white/10 hover:border-white/20 hover:bg-white/[0.08] text-white text-[9px] font-bold uppercase tracking-widest px-2.5 py-1 rounded transition-all flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer shrink-0"
         >
           <Sparkles size={11} style={{ color: activeColor }} className="opacity-90 group-hover:animate-pulse transition-opacity" />
           <span>Templates</span>
@@ -102,7 +102,7 @@ export function LeftPanel({ onLayerSelect }: { onLayerSelect?: () => void }) {
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-bold uppercase tracking-wider truncate">{layer.name}</p>
                 <p 
-                  className="text-[10px] font-mono uppercase tracking-widest mt-0.5 truncate font-semibold"
+                  className="text-[9px] font-mono uppercase tracking-widest mt-0.5 truncate font-semibold"
                   style={{ color: isSelected ? activeColor : 'rgba(255,255,255,0.4)' }}
                 >
                   {layer.type}

@@ -13,6 +13,7 @@
     "test": "tsx src/tests/productionAudit.test.ts",
     "test:daw:unit": "tsx src/tests/dawArrangement.test.ts && tsx src/tests/dawAudioProcessing.test.ts && tsx src/tests/musicStudioArchive.test.ts",
     "test:daw:browser": "tsx src/tests/dawAudioEngine.browser.test.ts && tsx src/tests/dawArrangement.browser.test.ts && tsx src/tests/musicStudio.browser.test.ts",
+    "build:render": "vite build --config vite.render.config.ts",
     "render": "node colab/render.mjs"
   },
   "dependencies": {

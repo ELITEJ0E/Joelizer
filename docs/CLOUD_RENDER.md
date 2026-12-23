@@ -1,42 +1,35 @@
-# Rendering outside the browser tab
+# Cloud rendering
 
-Joelizer's normal export runs in your browser and uses your own computer. That stays the default: it is free and needs no account. A desktop with a graphics card can decode and encode video in hardware there, which a free notebook cannot.
+The normal **Export video** button renders in your browser on your own computer. It is free, needs no account, and uses your graphics card where the browser supports it. Use it first.
 
-For long videos, or to keep a slow laptop free, you can render a project somewhere else.
+Cloud rendering runs the same renderer on a free Google Colab machine. It is for slow computers and long videos you do not want to wait for.
 
-## 1. Save a project file
+## How to use it
 
-Export → **Save project file for cloud render**. This downloads `Your song.joelizer`, a ZIP that holds the export settings, the editor settings the renderer reads, and every media file the project uses. It also works as a full backup.
+1. **Export → Render in the cloud → Save project file.** This downloads one `.joelizer` file holding your settings, song and clips.
+2. **Open Google Colab** from the same place.
+3. In Colab choose **Runtime → Run all** and pick the file. The MP4 downloads when it is done.
 
-## 2a. Render on a free notebook
+For files over about 500 MB, put the file in Google Drive and tick **USE_GOOGLE_DRIVE** in step 1 of the notebook.
 
-Open `colab/Joelizer_Render.ipynb` in Google Colab (File → Open notebook → GitHub) or Kaggle, and run the cells top to bottom. It installs Chrome, builds Joelizer, asks for the project file and gives you the MP4.
+The notebook is loaded from the `main` branch, so changes to it work only after they are merged there.
 
-- A GPU runtime is not needed. See "Why no GPU" below.
-- Free sessions end after a while. Keep the tab open during the render.
-- This notebook could not be run on Colab while it was written. The render script it calls was tested on Linux with Chrome.
+## Does it use the GPU?
 
-## 2b. Render on another computer
+Only when that is faster. The notebook asks Colab for a T4 GPU. The script then renders three seconds of your project on the CPU, with GPU drawing, and with GPU encoding, and uses the fastest for the whole video.
 
-Any computer with Node 22, Google Chrome and ffmpeg:
+Do not expect a big gain. Measured at 1080p on 2 CPU cores with a transition-heavy project, one frame took about 16 ms to decode, 20 ms to draw and 6 ms to encode. A GPU encoder only helps with the last part. A desktop with a graphics card will often beat a free notebook.
+
+**Not tested:** Colab itself and real NVIDIA hardware. The notebook steps, the speed test, and the return to CPU rendering were tested on Linux with Google Chrome.
+
+## Run it on another computer
+
+With Node 22, Google Chrome and ffmpeg:
 
 ```
 npm ci
-npm run build
+npm run build:render
 npm run render -- "Your song.joelizer" -o out.mp4
 ```
 
-Options: `--workers N` renders N parts of the timeline at once (worth trying with 4 or more CPU cores), `--benchmark` prints the speed, `--chrome /path/to/chrome` picks a browser.
-
-## Why no GPU
-
-Measured on a 2-core machine without a GPU, 1080p at 30 fps, 12-second test project with transitions, titles and picture-in-picture:
-
-| Method | Speed |
-|---|---|
-| Chrome decodes, draws and encodes (default) | about 17 frames per second |
-| Raw frames to ffmpeg/libx264 (`--encoder x264`) | about 8 frames per second |
-
-Decoding and drawing take most of the time, and moving uncompressed frames out of Chrome is slow. A faster encoder, including an NVIDIA one, therefore has little to gain. `--encoder nvenc` exists for experiments but is untested on real GPU hardware.
-
-The renderer does not check Google's current Colab terms for you. Using a notebook interactively to process your own file is the intended kind of use; running it as a hidden server for a website is not, and Joelizer does not do that.
+Options: `--encoder auto|chrome|nvenc|x264`, `--workers N` (try it with 4 or more CPU cores), `--benchmark`, `--chrome /path/to/chrome`.

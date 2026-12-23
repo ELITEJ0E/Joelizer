@@ -870,20 +870,20 @@ export function Preview() {
           
           <div className="grid grid-cols-2 gap-3 max-w-sm w-full">
             <div className="bg-white/[0.02] border border-white/5 p-3 rounded-lg flex flex-col items-center text-center transition-glass">
-              <span className="text-[10px] font-mono tracking-widest font-bold uppercase mb-0.5" style={{ color: activeColor }}>🎵 Audio</span>
-              <span className="text-[10px] text-slate-500 font-bold uppercase">MP3, WAV, M4A, FLAC</span>
+              <span className="text-[9px] font-mono tracking-widest font-bold uppercase mb-0.5" style={{ color: activeColor }}>🎵 Audio</span>
+              <span className="text-[8px] text-slate-500 font-bold uppercase">MP3, WAV, M4A, FLAC</span>
             </div>
             <div className="bg-white/[0.02] border border-white/5 p-3 rounded-lg flex flex-col items-center text-center transition-glass">
-              <span className="text-[10px] font-mono tracking-widest font-bold uppercase mb-0.5" style={{ color: activeColor }}>🎥 Video</span>
-              <span className="text-[10px] text-slate-500 font-bold uppercase">MP4, WEBM (BG)</span>
+              <span className="text-[9px] font-mono tracking-widest font-bold uppercase mb-0.5" style={{ color: activeColor }}>🎥 Video</span>
+              <span className="text-[8px] text-slate-500 font-bold uppercase">MP4, WEBM (BG)</span>
             </div>
             <div className="bg-white/[0.02] border border-white/5 p-3 rounded-lg flex flex-col items-center text-center transition-glass">
-              <span className="text-[10px] font-mono tracking-widest font-bold uppercase mb-0.5" style={{ color: activeColor }}>🖼️ Image</span>
-              <span className="text-[10px] text-slate-500 font-bold uppercase">PNG, JPG (BG/LOGO)</span>
+              <span className="text-[9px] font-mono tracking-widest font-bold uppercase mb-0.5" style={{ color: activeColor }}>🖼️ Image</span>
+              <span className="text-[8px] text-slate-500 font-bold uppercase">PNG, JPG (BG/LOGO)</span>
             </div>
             <div className="bg-white/[0.02] border border-white/5 p-3 rounded-lg flex flex-col items-center text-center transition-glass">
-              <span className="text-[10px] font-mono tracking-widest font-bold uppercase mb-0.5" style={{ color: activeColor }}>📝 Lyrics</span>
-              <span className="text-[10px] text-slate-500 font-bold uppercase">LRC FILE, TXT SCRIPT</span>
+              <span className="text-[9px] font-mono tracking-widest font-bold uppercase mb-0.5" style={{ color: activeColor }}>📝 Lyrics</span>
+              <span className="text-[8px] text-slate-500 font-bold uppercase">LRC FILE, TXT SCRIPT</span>
             </div>
           </div>
         </div>

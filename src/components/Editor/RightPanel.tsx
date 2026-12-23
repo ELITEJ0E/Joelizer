@@ -28,7 +28,7 @@ function VisualizerSettingsPanel() {
         <label className="text-[10px] uppercase text-slate-400 font-bold tracking-widest block">Visualizer Style</label>
         <button
           onClick={resetSettings}
-          className="text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:text-white transition-colors bg-white/5 hover:bg-white/10 px-2 py-1 rounded"
+          className="text-[9px] uppercase font-bold tracking-widest text-slate-500 hover:text-white transition-colors bg-white/5 hover:bg-white/10 px-2 py-1 rounded"
         >
           Reset Default
         </button>
@@ -284,7 +284,7 @@ function BackgroundSettingsPanel() {
                 updateSettings({ value: url });
               }
             }}
-            className="w-full text-xs text-slate-400 file:mr-3.5 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-[10px] file:font-bold file:uppercase file:tracking-widest file:bg-white/10 file:text-white hover:file:bg-white/15 cursor-pointer transition-glass"
+            className="w-full text-xs text-slate-400 file:mr-3.5 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-[9px] file:font-bold file:uppercase file:tracking-widest file:bg-white/10 file:text-white hover:file:bg-white/15 cursor-pointer transition-glass"
           />
         </div>
       )}
@@ -303,7 +303,7 @@ function BackgroundSettingsPanel() {
                   updateSettings({ value: url });
                 }
               }}
-              className="w-full text-xs text-slate-400 file:mr-3.5 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-[10px] file:font-bold file:uppercase file:tracking-widest file:bg-white/10 file:text-white hover:file:bg-white/15 cursor-pointer transition-glass"
+              className="w-full text-xs text-slate-400 file:mr-3.5 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-[9px] file:font-bold file:uppercase file:tracking-widest file:bg-white/10 file:text-white hover:file:bg-white/15 cursor-pointer transition-glass"
             />
           </div>
           <div>
@@ -330,7 +330,7 @@ function BackgroundSettingsPanel() {
           className="w-4 h-4 rounded bg-[#0d0d0d] border-white/10 cursor-pointer"
           style={{ accentColor: activeColor }}
         />
-        <label htmlFor="blurAlbum" className="text-[10px] font-bold text-slate-300 uppercase tracking-widest cursor-pointer select-none group-hover:text-white transition-colors">Blur Album Art Cover</label>
+        <label htmlFor="blurAlbum" className="text-[9px] font-bold text-slate-300 uppercase tracking-widest cursor-pointer select-none group-hover:text-white transition-colors">Blur Album Art Cover</label>
       </div>
     </div>
   );
@@ -454,12 +454,12 @@ function LogoSettingsPanel() {
               updateSettings({ image: url });
             }
           }}
-          className="w-full text-xs text-slate-400 file:mr-3.5 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-[10px] file:font-bold file:uppercase file:tracking-widest file:bg-white/10 file:text-white hover:file:bg-white/15 cursor-pointer transition-glass"
+          className="w-full text-xs text-slate-400 file:mr-3.5 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-[9px] file:font-bold file:uppercase file:tracking-widest file:bg-white/10 file:text-white hover:file:bg-white/15 cursor-pointer transition-glass"
         />
         {settings.image && (
           <button 
             onClick={() => updateSettings({ image: null })}
-            className="mt-3 text-[10px] font-bold uppercase tracking-widest text-[#ff0055] hover:text-[#ff0055]/80 flex items-center gap-1 transition-colors"
+            className="mt-3 text-[9px] font-bold uppercase tracking-widest text-[#ff0055] hover:text-[#ff0055]/80 flex items-center gap-1 transition-colors"
           >
             <Trash2 size={11} />
             <span>Remove Watermark</span>
@@ -566,7 +566,7 @@ export function RightPanel() {
 
         {/* Toggle layer visibility directly */}
         <div className="flex items-center gap-2 group cursor-pointer" onClick={() => updateLayerVisibility(layer.id, !layer.visible)}>
-          <span className="text-[10px] font-mono tracking-widest font-bold text-slate-500 uppercase group-hover:text-white transition-colors">
+          <span className="text-[9px] font-mono tracking-widest font-bold text-slate-500 uppercase group-hover:text-white transition-colors">
             {layer.visible ? 'ON' : 'OFF'}
           </span>
           <button

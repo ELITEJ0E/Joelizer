@@ -524,7 +524,7 @@ export function LyricsVideoLayout() {
                       resetElementPositions(ar);
                     }}
                     className={cn(
-                      "px-1.5 py-0.5 rounded text-[10px] font-mono font-bold transition-colors cursor-pointer",
+                      "px-1.5 py-0.5 rounded text-[9px] font-mono font-bold transition-colors cursor-pointer",
                       aspectRatio === ar ? "bg-accent text-black" : "text-[#7e8999] hover:text-[#f0f3f6]"
                     )}
                   >
@@ -537,7 +537,7 @@ export function LyricsVideoLayout() {
               <button
                 type="button"
                 onClick={() => setIsMobileCanvasMaximized(!isMobileCanvasMaximized)}
-                className="px-2 py-1 rounded bg-[#0e1115]/90 hover:bg-[#161b22] text-[#c9d1d9] hover:text-white border border-[#232933] pointer-events-auto transition-colors shadow-md cursor-pointer flex items-center gap-1 text-[10px] font-mono font-bold"
+                className="px-2 py-1 rounded bg-[#0e1115]/90 hover:bg-[#161b22] text-[#c9d1d9] hover:text-white border border-[#232933] pointer-events-auto transition-colors shadow-md cursor-pointer flex items-center gap-1 text-[9px] font-mono font-bold"
                 title={isMobileCanvasMaximized ? "Show editing controls" : "Expand video preview"}
               >
                 {isMobileCanvasMaximized ? <Minimize2 size={11} className="text-accent" /> : <Maximize2 size={11} className="text-accent" />}
@@ -592,7 +592,7 @@ export function LyricsVideoLayout() {
                           <Sparkles size={12} className="text-accent" />
                           <span>Layout Templates</span>
                         </span>
-                        <span className="text-[10px] font-mono text-[#8a93a1]">9 Styles</span>
+                        <span className="text-[9px] font-mono text-[#5e6877]">9 Styles</span>
                       </div>
                       <div className="flex gap-2 overflow-x-auto pb-1.5 no-scrollbar">
                         {LAYOUT_PRESETS.map((layout) => {
@@ -709,7 +709,7 @@ export function LyricsVideoLayout() {
                           )}
                         >
                           <span className="font-bold text-[11px] uppercase tracking-wider">Karaoke</span>
-                          <span className="text-[10px] text-[#7e8999]">Word Highlight</span>
+                          <span className="text-[9px] text-[#7e8999]">Word Highlight</span>
                         </button>
                         <button
                           type="button"
@@ -722,7 +722,7 @@ export function LyricsVideoLayout() {
                           )}
                         >
                           <span className="font-bold text-[11px] uppercase tracking-wider">Fade In / Out</span>
-                          <span className="text-[10px] text-[#7e8999]">Line Crossfade</span>
+                          <span className="text-[9px] text-[#7e8999]">Line Crossfade</span>
                         </button>
                         <button type="button" aria-pressed={animationStyle === 'none'}
                           onClick={() => setAnimationStyle('none')}
@@ -733,7 +733,7 @@ export function LyricsVideoLayout() {
                               : "text-[#7e8999] hover:text-[#f0f3f6] hover:bg-[#181d26]/40"
                           )}>
                           <span className="font-bold text-[11px] uppercase tracking-wider">None</span>
-                          <span className="text-[10px] text-[#7e8999]">Instant / Fast Songs</span>
+                          <span className="text-[9px] text-[#7e8999]">Instant / Fast Songs</span>
                         </button>
                       </div>
                       <KineticQuickControls />
@@ -791,11 +791,11 @@ export function LyricsVideoLayout() {
                               <LayoutPreviewArtwork src={albumArt} className="absolute inset-0 w-full h-full object-cover opacity-50 pointer-events-none" />
                             )}
                             <div className="relative z-10 flex items-center justify-between w-full">
-                              <span className="text-[10px] font-bold text-[#f0f3f6] bg-[#0a0c0f]/80 px-1 py-0.5 rounded uppercase">
+                              <span className="text-[7px] font-bold text-[#f0f3f6] bg-[#0a0c0f]/80 px-1 py-0.5 rounded uppercase">
                                 {bg.category || (bg.type === 'particles' ? 'Anim' : bg.type === 'waveform' ? 'Wave' : 'Grad')}
                               </span>
                             </div>
-                            <span className="relative z-10 text-[10px] font-bold text-[#f0f3f6] uppercase truncate bg-[#0a0c0f]/70 px-1 py-0.5 rounded">
+                            <span className="relative z-10 text-[8px] font-bold text-[#f0f3f6] uppercase truncate bg-[#0a0c0f]/70 px-1 py-0.5 rounded">
                               {bg.name}
                             </span>
                             {isSelected && (
@@ -1112,7 +1112,7 @@ export function LyricsVideoLayout() {
                     <ImageIcon size={13} className="text-accent" />
                     <span>Background</span>
                   </label>
-                  <span className="text-[10px] font-mono text-[#8a93a1]">
+                  <span className="text-[10px] font-mono text-[#5e6877]">
                     {BACKGROUND_PRESETS.length + 1} presets
                   </span>
                 </div>
@@ -1135,7 +1135,7 @@ export function LyricsVideoLayout() {
                   >
                     <Upload size={13} className="text-accent" />
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[#f0f3f6]">Upload</span>
-                    <span className="text-[10px] text-[#8a93a1]">Img / Video</span>
+                    <span className="text-[8px] text-[#5e6877]">Img / Video</span>
                   </button>
                   <input
                     ref={fileInputRef}
@@ -1183,11 +1183,11 @@ export function LyricsVideoLayout() {
 
                         {/* Top Row: Category/Duration Pill */}
                         <div className="relative z-10 flex items-center justify-between w-full">
-                          <span className="text-[10px] font-bold text-[#f0f3f6] bg-[#0a0c0f]/80 px-1 py-0.5 rounded uppercase tracking-widest">
+                          <span className="text-[7px] font-bold text-[#f0f3f6] bg-[#0a0c0f]/80 px-1 py-0.5 rounded uppercase tracking-widest">
                             {bg.category || (bg.type === 'particles' ? 'Anim' : bg.type === 'waveform' ? 'Wave' : 'Grad')}
                           </span>
                           {bg.duration && (
-                            <span className="text-[10px] font-mono text-[#7e8999] bg-[#0a0c0f]/80 px-1 py-0.5 rounded">
+                            <span className="text-[7px] font-mono text-[#7e8999] bg-[#0a0c0f]/80 px-1 py-0.5 rounded">
                               {bg.duration}
                             </span>
                           )}
@@ -1195,7 +1195,7 @@ export function LyricsVideoLayout() {
 
                         {/* Bottom Title */}
                         <div className="relative z-10 mt-auto flex items-center justify-between w-full">
-                          <span className="text-[10px] font-bold text-[#f0f3f6] uppercase tracking-wider truncate bg-[#0a0c0f]/70 px-1 py-0.5 rounded max-w-full">
+                          <span className="text-[8px] font-bold text-[#f0f3f6] uppercase tracking-wider truncate bg-[#0a0c0f]/70 px-1 py-0.5 rounded max-w-full">
                             {bg.name}
                           </span>
                         </div>
@@ -1276,7 +1276,7 @@ export function LyricsVideoLayout() {
                     )}
                   >
                     <span className="font-bold text-[11px] uppercase tracking-wider">Karaoke</span>
-                    <span className="text-[10px] text-[#7e8999]">Word Highlight</span>
+                    <span className="text-[9px] text-[#7e8999]">Word Highlight</span>
                   </button>
 
                   <button
@@ -1290,7 +1290,7 @@ export function LyricsVideoLayout() {
                     )}
                   >
                     <span className="font-bold text-[11px] uppercase tracking-wider">Fade In / Out</span>
-                    <span className="text-[10px] text-[#7e8999]">Line Crossfade</span>
+                    <span className="text-[9px] text-[#7e8999]">Line Crossfade</span>
                   </button>
                   <button
                     type="button"
@@ -1304,7 +1304,7 @@ export function LyricsVideoLayout() {
                     )}
                   >
                     <span className="font-bold text-[11px] uppercase tracking-wider">None</span>
-                    <span className="text-[10px] text-[#7e8999]">Instant / Fast Songs</span>
+                    <span className="text-[9px] text-[#7e8999]">Instant / Fast Songs</span>
                   </button>
                 </div>
                 <KineticQuickControls />
@@ -1450,7 +1450,7 @@ export function LyricsVideoLayout() {
               >
                 <Repeat size={14} />
                 {isLooping && (
-                  <span className="absolute -top-1 -right-1 w-3 h-3 text-[#0a0c0f] text-[10px] font-bold rounded-full bg-accent flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 w-3 h-3 text-[#0a0c0f] text-[8px] font-bold rounded-full bg-accent flex items-center justify-center">
                     1
                   </span>
                 )}

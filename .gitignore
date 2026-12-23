@@ -8,5 +8,6 @@ coverage/
 !.env.example
 
 public/_bench/
+dist-render/
 public/exports/
 test-output.mp4

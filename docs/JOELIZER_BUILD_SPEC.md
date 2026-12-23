@@ -1,5 +1,7 @@
 # Joelizer build spec
 
+> **23 Dec 2026:** the v2 interface described under "Status" was rolled back at Joel's request, and the 3 December interface is the current one. Not in the app any more: overlay track, inspector, clip filters and animations, freeze frame, ripple tools, extra transitions, on-demand studio loading. They remain in Git history at `146cdd3`. Kept: B1, B2, B3, B4, B9 (partly), B10, B13, the playhead and saving work, and cloud rendering. Still open: B5, B6, B7, B8, B11, B12. Do not bring interface changes back without asking him.
+
 ## Status after the first build pass (22 Dec 2026, branch `joelizer-v2`)
 
 **Done and tested in Chrome**

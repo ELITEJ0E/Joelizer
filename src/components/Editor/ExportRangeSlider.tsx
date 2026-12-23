@@ -221,7 +221,7 @@ export function ExportRangeSlider({
             onChange(0, duration);
           }}
           disabled={isFullTrack}
-          className="flex items-center gap-1 text-[10px] font-mono uppercase font-bold text-slate-500 hover:text-white transition-colors cursor-pointer disabled:opacity-30 disabled:pointer-events-none"
+          className="flex items-center gap-1 text-[9px] font-mono uppercase font-bold text-slate-500 hover:text-white transition-colors cursor-pointer disabled:opacity-30 disabled:pointer-events-none"
         >
           <RefreshCw size={10} />
           <span>Reset</span>
@@ -321,7 +321,7 @@ export function ExportRangeSlider({
           </div>
 
           {/* Time Tooltip */}
-          <div className="absolute bottom-full mb-1.5 px-1.5 py-0.5 bg-black/90 border border-white/20 text-white text-[10px] font-mono rounded pointer-events-none whitespace-nowrap z-40 shadow-xl font-bold tracking-wider">
+          <div className="absolute bottom-full mb-1.5 px-1.5 py-0.5 bg-black/90 border border-white/20 text-white text-[9px] font-mono rounded pointer-events-none whitespace-nowrap z-40 shadow-xl font-bold tracking-wider">
             IN: {preciseTime(start)}
           </div>
         </div>
@@ -351,7 +351,7 @@ export function ExportRangeSlider({
           </div>
 
           {/* Time Tooltip */}
-          <div className="absolute bottom-full mb-1.5 px-1.5 py-0.5 bg-black/90 border border-white/20 text-white text-[10px] font-mono rounded pointer-events-none whitespace-nowrap z-40 shadow-xl font-bold tracking-wider">
+          <div className="absolute bottom-full mb-1.5 px-1.5 py-0.5 bg-black/90 border border-white/20 text-white text-[9px] font-mono rounded pointer-events-none whitespace-nowrap z-40 shadow-xl font-bold tracking-wider">
             OUT: {preciseTime(end)}
           </div>
         </div>
@@ -392,11 +392,11 @@ export function ExportRangeSlider({
           <span className="text-white font-bold bg-white/10 px-1.5 py-0.5 rounded text-[10px]" style={{ color: activeColor }}>
             {preciseTime(end - start)}
           </span>
-          <span className="text-slate-500 text-[10px]">
+          <span className="text-slate-500 text-[9px]">
             ({preciseTime(start)} → {preciseTime(end)})
           </span>
         </div>
-        <div className="text-slate-400 text-[10px]">
+        <div className="text-slate-400 text-[9px]">
           Total: {formatTime(duration)}
         </div>
       </div>
