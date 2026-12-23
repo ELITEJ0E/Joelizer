@@ -4,7 +4,9 @@ import { drawOverlayEffects } from '../../lib/overlayEffects';
 import { getEffectiveMVTransition } from '../../lib/mvTransitionSettings';
 import { getVideoSyncDecision } from '../../lib/videoPlaybackSync';
 import { clipSourceTime, getClipSpeed } from '../../lib/clipSpeed';
-import { getMVClipMotion, applyMVClipMotion } from '../../lib/mvClipMotion';
+import { drawMVClip } from '../../lib/mvClipLook';
+import { drawMVTransition } from '../../lib/mvTransitions';
+import { drawMVOverlays, overlaysAt, type OverlayMedia } from '../../lib/mvOverlays';
 import { resolveMVLyricsStyle } from '../../lib/mvLyricsStyle';
 import { layoutMVCaption, drawMVCaption, MVCaptionLayout } from '../../lib/mvCaptionLayout';
 import { getBrowserExportTime, sampleBrowserExportVideo } from '../../lib/browserExportClock';
@@ -23,10 +25,14 @@ import { getDefaultPositions } from '../../lib/lyricsLayout';
 import { InteractiveStageOverlay } from '../LyricsStudio/InteractiveStageOverlay';
 import { Play, Pause, Maximize2, Minimize2 } from 'lucide-react';
 import { formatTime } from '../../lib/utils';
+import { useCoarseTime, usePlaybackTimeEffect } from '../../hooks/usePlaybackTime';
+import { OverlayStageHandle } from './OverlayStageHandle';
 
 export function MVPreview({ mode }: { mode?: 'lyrics-video' | 'music-video' }) {
   const activeColor = useStore(s => s.visualizerSettings.color) || '#00e676';
-  const currentTime = useStore(s => s.currentTime);
+  const currentTime = useCoarseTime();
+  const timecodeRef = useRef<HTMLSpanElement>(null);
+  usePlaybackTimeEffect(time => { if (timecodeRef.current) timecodeRef.current.textContent = formatTime(time); });
   const isPlaying = useStore(s => s.isPlaying);
   const setIsPlaying = useStore(s => s.setIsPlaying);
   const audioDuration = useStore(s => s.audioDuration);
@@ -213,6 +219,7 @@ export function MVPreview({ mode }: { mode?: 'lyrics-video' | 'music-video' }) {
   const pausedClipTimelineRef = useRef<Map<string, number>>(new Map());
   const lastVideoCachePruneRef = useRef(-Infinity);
   const imageElementsRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const overlayVideosRef = useRef<Map<string, HTMLVideoElement>>(new Map());
 
   const ensureClipVideo = (clipId: string, sourceUrl: string): HTMLVideoElement => {
     let element = videoElementsRef.current.get(clipId);
@@ -513,8 +520,13 @@ export function MVPreview({ mode }: { mode?: 'lyrics-video' | 'music-video' }) {
         } else if (activeClip) {
           const asset = assets.find(a => a.id === activeClip.assetId);
           if (asset && asset.url) {
-            const clipDuration = activeClip.endTime - activeClip.startTime || 1;
-            const clipProgress = Math.max(0, Math.min(1, (curTime - activeClip.startTime) / clipDuration));
+            // A scene transition replaces the clip's own in/out animation on that side.
+            const before = activeIndex > 0 ? orderedVideoClips[activeIndex - 1] : undefined;
+            const entersByTransition = !!before && Math.abs(before.endTime - activeClip.startTime) < 0.05 &&
+              getEffectiveMVTransition(activeClip, mvState.autoTransitions, mvState.defaultTransition,
+                mvState.transitionDuration).type !== 'cut';
+            const shownClip = { ...activeClip, animIn: entersByTransition ? 'none' as const : activeClip.animIn,
+              animOut: transitionLead > 0 ? 'none' as const : activeClip.animOut };
 
             if (asset.type === 'video') {
               const videoEl = ensureClipVideo(activeClip.id, asset.url);
@@ -579,14 +591,10 @@ export function MVPreview({ mode }: { mode?: 'lyrics-video' | 'music-video' }) {
                 const vW = videoEl.videoWidth || 1920;
                 const vH = videoEl.videoHeight || 1080;
                 try {
-                  ctx.save();
-                  applyMVClipMotion(ctx, getMVClipMotion(activeClip.effect, clipProgress, W, H), W, H);
-                  drawFramedMedia(ctx, videoEl, W, H, vW, vH, activeClip);
-                  ctx.restore();
+                  drawMVClip(ctx, W, H, shownClip, videoEl, vW, vH, curTime);
                   drewFrame = true;
                   sampleBrowserExportVideo(activeClip.id, videoEl.currentTime);
                 } catch (e) {
-                  ctx.restore();
                   drewFrame = false;
                 }
               }
@@ -601,10 +609,7 @@ export function MVPreview({ mode }: { mode?: 'lyrics-video' | 'music-video' }) {
                   imageElementsRef.current.set(asset.thumbnail, thumbImg);
                 }
                 if (thumbImg.complete && thumbImg.naturalWidth > 0) {
-                  ctx.save();
-                  applyMVClipMotion(ctx, getMVClipMotion(activeClip.effect, clipProgress, W, H), W, H);
-                  drawFramedMedia(ctx, thumbImg, W, H, thumbImg.naturalWidth, thumbImg.naturalHeight, activeClip);
-                  ctx.restore();
+                  drawMVClip(ctx, W, H, shownClip, thumbImg, thumbImg.naturalWidth, thumbImg.naturalHeight, curTime);
                 } else {
                   ctx.fillStyle = '#0d0e15';
                   ctx.fillRect(0, 0, W, H);
@@ -620,20 +625,12 @@ export function MVPreview({ mode }: { mode?: 'lyrics-video' | 'music-video' }) {
               }
 
               if (imgEl.complete && imgEl.naturalWidth > 0) {
-                ctx.save();
-
-                // Exactly the same motion path as video clips and browser MP4.
-                applyMVClipMotion(ctx, getMVClipMotion(activeClip.effect, clipProgress, W, H), W, H);
+                // Exactly the same drawing path as video clips and browser MP4.
                 try {
-                  drawFramedMedia(
-                    ctx, imgEl, W, H, imgEl.naturalWidth, imgEl.naturalHeight,
-                    activeClip
-                  );
+                  drawMVClip(ctx, W, H, shownClip, imgEl, imgEl.naturalWidth, imgEl.naturalHeight, curTime);
                 } catch (error) {
                   console.warn('[MVPreview] Unable to draw selected image frame:', error);
                 }
-
-                ctx.restore();
               }
             }
           }
@@ -648,7 +645,7 @@ export function MVPreview({ mode }: { mode?: 'lyrics-video' | 'music-video' }) {
           ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
           ctx.font = `bold ${Math.round(H * 0.035)}px sans-serif`;
           ctx.textAlign = 'center';
-          ctx.fillText('NO ACTIVE TIMELINE CLIP', W / 2, H / 2);
+          ctx.fillText('Nothing on the video track here', W / 2, H / 2);
         }
 
         // Start the incoming clip during the outgoing clip's *moving* final
@@ -679,21 +676,57 @@ export function MVPreview({ mode }: { mode?: 'lyrics-video' | 'music-video' }) {
             if (img.complete && img.naturalWidth > 0) incoming = img;
           }
           if (incoming) {
-            ctx.save();
-            ctx.globalAlpha = eased;
-            if (incomingTransition?.type === 'morph') {
-              ctx.filter = `blur(${Math.sin(progress * Math.PI) * Math.min(W, H) * 0.004}px)`;
-            }
-            if (incomingTransition?.type === 'slide') ctx.translate(W * (1 - eased), 0);
-            if (incomingTransition?.type === 'zoom' || incomingTransition?.type === 'morph') {
-              const scale = 1.2 - 0.2 * eased;
-              ctx.translate(W / 2, H / 2); ctx.scale(scale, scale); ctx.translate(-W / 2, -H / 2);
-            }
-            drawFramedMedia(ctx, incoming, W, H,
-              incoming instanceof HTMLVideoElement ? incoming.videoWidth : incoming.naturalWidth,
-              incoming instanceof HTMLVideoElement ? incoming.videoHeight : incoming.naturalHeight, nextClip);
-            ctx.restore();
+            const picture = incoming;
+            drawMVTransition(ctx, W, H, incomingTransition?.type || 'crossfade', progress, curTime, () =>
+              drawMVClip(ctx, W, H, { ...nextClip, animIn: 'none' }, picture,
+                picture instanceof HTMLVideoElement ? picture.videoWidth : picture.naturalWidth,
+                picture instanceof HTMLVideoElement ? picture.videoHeight : picture.naturalHeight, nextClip.startTime));
           }
+        }
+
+        // Overlay track: titles, pictures and picture-in-picture video.
+        if (activeVideoMode === 'music-video' && mvState.overlayItems?.length) {
+          const active = overlaysAt(mvState.overlayItems, curTime);
+          const activeIds = new Set(active.filter(item => item.kind === 'video').map(item => item.id));
+          for (const [key, video] of overlayVideosRef.current) {
+            if (!activeIds.has(key)) {
+              if (!video.paused) video.pause();
+              const item = mvState.overlayItems.find(candidate => candidate.id === key);
+              if (!item || Math.abs(item.startTime - curTime) > 6) {
+                video.removeAttribute('src'); video.load(); overlayVideosRef.current.delete(key);
+              }
+            }
+          }
+          drawMVOverlays(ctx, W, H, active, curTime, (item): OverlayMedia | null => {
+            const asset = assets.find(a => a.id === item.assetId);
+            if (!asset?.url) return null;
+            if (item.kind === 'image') {
+              let img = imageElementsRef.current.get(asset.url);
+              if (!img) {
+                img = new Image(); img.crossOrigin = 'anonymous'; img.src = asset.url;
+                imageElementsRef.current.set(asset.url, img);
+              }
+              return img.complete && img.naturalWidth > 0
+                ? { source: img, width: img.naturalWidth, height: img.naturalHeight } : null;
+            }
+            let video = overlayVideosRef.current.get(item.id);
+            if (!video || video.dataset.sourceUrl !== asset.url) {
+              video = document.createElement('video');
+              video.muted = true; video.playsInline = true; video.preload = 'auto';
+              video.crossOrigin = 'anonymous'; video.dataset.sourceUrl = asset.url; video.src = asset.url;
+              overlayVideosRef.current.set(item.id, video);
+            }
+            const desired = (item.trimStart ?? 0) + (curTime - item.startTime);
+            if (!video.seeking && Math.abs(video.currentTime - desired) > (playing ? 0.3 : 0.04)) {
+              try { video.currentTime = desired; } catch (_) {}
+            }
+            if (playing && video.paused) video.play().catch(() => {});
+            if (!playing && !video.paused) video.pause();
+            return video.readyState >= 2 && video.videoWidth > 0
+              ? { source: video, width: video.videoWidth, height: video.videoHeight } : null;
+          });
+        } else if (overlayVideosRef.current.size) {
+          for (const video of overlayVideosRef.current.values()) if (!video.paused) video.pause();
         }
 
         // The visual track and source audio are independent. Keep decoder
@@ -815,7 +848,7 @@ export function MVPreview({ mode }: { mode?: 'lyrics-video' | 'music-video' }) {
               Lyrics Video retains its explicit adjustment mode and resize handle. */}
           {editableVideo && (videoMode === 'music-video' || adjustVideo) && (
             <div
-              className={`absolute inset-0 z-30 touch-none select-none ${adjustmentGesture.current ? 'cursor-grabbing' : 'cursor-grab'} ${videoMode === 'lyrics-video' ? 'border-2 border-accent/70' : ''}`}
+              className={`absolute inset-x-0 bottom-0 top-11 z-30 touch-none select-none ${adjustmentGesture.current ? 'cursor-grabbing' : 'cursor-grab'} ${videoMode === 'lyrics-video' ? 'border-2 border-accent/70' : ''}`}
               aria-label={videoMode === 'music-video' ? 'Drag video up or down to reposition crop' : 'Drag to reposition video'}
               title={videoMode === 'music-video' ? 'Drag up or down to reposition video' : undefined}
               onPointerDown={e => startAdjustment(e, 'move')}
@@ -834,6 +867,8 @@ export function MVPreview({ mode }: { mode?: 'lyrics-video' | 'music-video' }) {
               )}
             </div>
           )}
+
+          {videoMode === 'music-video' && <OverlayStageHandle stageWidth={stageDimensions.width} stageHeight={stageDimensions.height} />}
 
           {/* Transport appears only on the video surface, never under a dialog. */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
@@ -858,9 +893,9 @@ export function MVPreview({ mode }: { mode?: 'lyrics-video' | 'music-video' }) {
 
           {/* Timecode Overlay */}
           <div className="absolute top-2 left-2 flex items-center gap-1.5 z-20 pointer-events-none">
-            <div className="bg-[#0e1115]/90 backdrop-blur-md px-2 py-0.5 rounded text-[#f0f3f6] font-mono text-[9px] font-semibold shadow-md border border-[#232933]">
+            <div className="bg-[#0e1115]/90 backdrop-blur-md px-2 py-0.5 rounded text-[#f0f3f6] font-mono text-[10px] font-semibold shadow-md border border-[#232933]">
               <span className="text-accent mr-1 font-bold">TC</span>
-              {formatTime(currentTime)} / {formatTime(audioDuration || 0)}
+              <span ref={timecodeRef}>{formatTime(currentTime)}</span> / {formatTime(audioDuration || 0)}
             </div>
           </div>
 

@@ -1,4 +1,5 @@
 import * as Slider from '@radix-ui/react-slider';
+import { MV_TRANSITIONS } from '../../../lib/mvTransitions';
 import React from 'react';
 import { TimelineClip, isAutoManagedClip } from '../../../store/useMVStore';
 import { Scissors, Trash2, Copy, Lock, Unlock, Sparkles, Gauge, Volume2, VolumeX } from 'lucide-react';
@@ -82,7 +83,7 @@ export function ClipContextBar({
           <Slider.Thumb aria-label="Clip volume" aria-disabled={!!clip.locked || clip.audioMuted !== false}
             className="block h-2.5 w-2.5 rounded-full border border-emerald-300 bg-emerald-400 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50"/>
         </Slider.Root>
-        <span className="w-7 text-right text-[9px] tabular-nums text-slate-400">{Math.round((clip.audioVolume ?? 1)*100)}%</span>
+        <span className="w-7 text-right text-[10px] tabular-nums text-slate-400">{Math.round((clip.audioVolume ?? 1)*100)}%</span>
       </div>}
       {/* Split button */}
       <button type="button" onClick={onOpenSpeed} disabled={clip.locked}
@@ -175,14 +176,7 @@ export function ClipContextBar({
             <SelectValue />
           </SelectTrigger>
           <SelectContent side="top" sideOffset={6} collisionPadding={8} className="z-[20000] bg-[#10151c] backdrop-blur-none rounded-md shadow-lg data-[state=open]:animate-none data-[state=closed]:animate-none">
-            <SelectItem value="cut">Trans: Cut</SelectItem>
-            <SelectItem value="crossfade">Crossfade / Mix</SelectItem>
-            <SelectItem value="fade">Fade</SelectItem>
-            <SelectItem value="morph">Morph</SelectItem>
-            <SelectItem value="slide">Slide</SelectItem>
-            <SelectItem value="zoom">Zoom</SelectItem>
-            <SelectItem value="dissolve">Dissolve</SelectItem>
-            <SelectItem value="glitch">Glitch</SelectItem>
+            {MV_TRANSITIONS.map(option => <SelectItem key={option.id} value={option.id}>{option.label}</SelectItem>)}
           </SelectContent>
         </Select>
       )}

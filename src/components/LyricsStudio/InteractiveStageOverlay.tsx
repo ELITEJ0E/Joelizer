@@ -558,7 +558,7 @@ export function InteractiveStageOverlay({ stageWidth, stageHeight, filterKeys, m
       {/* ========================================================================= */}
       {/* CANVA / CAPCUT STYLE SMART GUIDES CONTROLS TOOLBAR (4.4) */}
       {/* ========================================================================= */}
-      <div className="absolute top-2.5 right-2.5 z-40 flex items-center gap-1.5 pointer-events-auto">
+      <div className="absolute top-2.5 right-12 z-40 flex items-center gap-1.5 pointer-events-auto">
         {/* Toggleable Settings Pill */}
         <div className="flex items-center rounded-lg bg-[#0e1115]/90 border border-[#232933] shadow-xl backdrop-blur-md p-0.5 text-[#9aa2ae]">
           {/* Smart Guides Toggle */}
@@ -635,7 +635,7 @@ export function InteractiveStageOverlay({ stageWidth, stageHeight, filterKeys, m
             onClick={(e) => e.stopPropagation()}
             className="absolute top-9 right-0 w-48 rounded-xl bg-[#0e1115] border border-[#28313e] p-2 shadow-2xl backdrop-blur-xl flex flex-col gap-1 z-50 text-[11px] font-mono animate-in fade-in zoom-in-95 duration-150"
           >
-            <div className="px-2 py-1 text-[9px] uppercase font-bold text-[#626e80] border-b border-[#1f2631] mb-1">
+            <div className="px-2 py-1 text-[10px] uppercase font-bold text-[#626e80] border-b border-[#1f2631] mb-1">
               Snapping & Guides
             </div>
 
@@ -700,14 +700,14 @@ export function InteractiveStageOverlay({ stageWidth, stageHeight, filterKeys, m
             >
               {/* Top Guide Indicator Pill */}
               <div 
-                className="mt-1 px-1.5 py-0.5 rounded text-[8px] font-mono font-extrabold uppercase tracking-wider text-black shadow-lg"
+                className="mt-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-extrabold uppercase tracking-wider text-black shadow-lg"
                 style={{ backgroundColor: lineColor }}
               >
                 {guide.label}
               </div>
               {/* Bottom Guide Indicator Pill */}
               <div 
-                className="mb-1 px-1.5 py-0.5 rounded text-[8px] font-mono font-extrabold uppercase tracking-wider text-black shadow-lg"
+                className="mb-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-extrabold uppercase tracking-wider text-black shadow-lg"
                 style={{ backgroundColor: lineColor }}
               >
                 {guide.label}
@@ -728,14 +728,14 @@ export function InteractiveStageOverlay({ stageWidth, stageHeight, filterKeys, m
             >
               {/* Left Guide Indicator Pill */}
               <div 
-                className="ml-1 px-1.5 py-0.5 rounded text-[8px] font-mono font-extrabold uppercase tracking-wider text-black shadow-lg"
+                className="ml-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-extrabold uppercase tracking-wider text-black shadow-lg"
                 style={{ backgroundColor: lineColor }}
               >
                 {guide.label}
               </div>
               {/* Right Guide Indicator Pill */}
               <div 
-                className="mr-1 px-1.5 py-0.5 rounded text-[8px] font-mono font-extrabold uppercase tracking-wider text-black shadow-lg"
+                className="mr-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-extrabold uppercase tracking-wider text-black shadow-lg"
                 style={{ backgroundColor: lineColor }}
               >
                 {guide.label}
@@ -758,7 +758,7 @@ export function InteractiveStageOverlay({ stageWidth, stageHeight, filterKeys, m
             height: `${Math.max(10, sp.y2 - sp.y1)}px`
           }}
         >
-          <div className="bg-[#c084fc] text-black px-1.5 py-0.5 rounded text-[8px] font-mono font-black uppercase tracking-wider shadow-md">
+          <div className="bg-[#c084fc] text-black px-1.5 py-0.5 rounded text-[10px] font-mono font-black uppercase tracking-wider shadow-md">
             Equal {sp.gapPx}px
           </div>
         </div>
@@ -771,7 +771,7 @@ export function InteractiveStageOverlay({ stageWidth, stageHeight, filterKeys, m
         <div 
           className="absolute inset-[8%] border border-dashed border-[#38bdf8]/40 rounded pointer-events-none z-20 flex items-start justify-end p-2"
         >
-          <span className="text-[8px] font-mono uppercase tracking-widest text-[#38bdf8]/75 bg-[#0e1115]/80 px-1.5 py-0.5 rounded border border-[#38bdf8]/30">
+          <span className="text-[10px] font-mono uppercase tracking-widest text-[#38bdf8]/75 bg-[#0e1115]/80 px-1.5 py-0.5 rounded border border-[#38bdf8]/30">
             Safe Zone (90%)
           </span>
         </div>
@@ -857,7 +857,7 @@ export function InteractiveStageOverlay({ stageWidth, stageHeight, filterKeys, m
             {isSelected && (
               <>
                 {/* Element Badge (Canva / PPT Header) */}
-                <div className="absolute -top-5 left-1/2 -translate-x-1/2 bg-accent text-black px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 shadow-md whitespace-nowrap pointer-events-none">
+                <div className="absolute -top-5 left-1/2 -translate-x-1/2 bg-accent text-black px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 shadow-md whitespace-nowrap pointer-events-none">
                   <Move size={9} />
                   <span>{key === 'artwork' ? 'Vinyl / Artwork' : key}</span>
                 </div>
@@ -910,12 +910,12 @@ export function InteractiveStageOverlay({ stageWidth, stageHeight, filterKeys, m
                     />
 
                     {/* Canva / PPT Style Live Dimension Pill */}
-                    <div className="absolute -bottom-7 left-1/2 -translate-x-1/2 bg-[#0a0c10]/95 text-white font-mono text-[9px] font-semibold px-2 py-0.5 rounded shadow-lg border border-[#232933] pointer-events-none backdrop-blur-md whitespace-nowrap flex items-center gap-1.5 z-40">
+                    <div className="absolute -bottom-7 left-1/2 -translate-x-1/2 bg-[#0a0c10]/95 text-white font-mono text-[10px] font-semibold px-2 py-0.5 rounded shadow-lg border border-[#232933] pointer-events-none backdrop-blur-md whitespace-nowrap flex items-center gap-1.5 z-40">
                       <span className="text-accent">{Math.round(currentScale * 100)}%</span>
                       <span className="text-slate-500">•</span>
                       <span className="text-slate-300">{size.w} × {size.h}px</span>
                       {currentScale !== 1.0 && (
-                        <span className="text-slate-400 text-[8px] pl-0.5">(2x-click 100%)</span>
+                        <span className="text-slate-400 text-[10px] pl-0.5">(2x-click 100%)</span>
                       )}
                     </div>
                   </>

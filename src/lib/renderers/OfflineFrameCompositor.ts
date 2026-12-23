@@ -14,9 +14,13 @@ import { drawFramedMedia } from '../lyricsBackgrounds';
 import { drawOverlayEffects } from '../overlayEffects';
 import { lyricsVideoLoopFrame } from '../lyricsVideoLoop';
 import { clipSourceTime } from '../clipSpeed';
-import { getMVClipMotion, applyMVClipMotion } from '../mvClipMotion';
+import { drawMVClip } from '../mvClipLook';
+import { drawMVTransition } from '../mvTransitions';
+import { drawMVOverlays, overlaysAt, type OverlayMedia } from '../mvOverlays';
 
 type StageMedia = { element: HTMLVideoElement; lastFrame: number };
+type Acquired = OverlayMedia & { release(): void };
+type MediaRef = { id: string; url: string; type: string; endTime: number };
 
 function mediaLabel(url: string): string {
   if (url.startsWith('blob:')) return 'uploaded local file';
@@ -152,7 +156,14 @@ export class OfflineFrameCompositor {
   readonly canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private videos = new Map<string, StageMedia>();
+  /** One demuxed file per URL. Clips never decode from these directly. */
   private fastVideos = new Map<string, FastMp4Source>();
+  /** One decoder per timeline item. Two clips cut from the same file can then
+   * be on screen together (transitions, overlays) without restarting a decoder. */
+  private clipSessions = new Map<string, { source: FastMp4Source; url: string; endTime: number }>();
+  /** Decoder starts, for diagnostics and regression tests. */
+  decoderSessionsOpened = 0;
+  private readonly lyricsState = useLyricsVideoStore.getState();
   private loopFastVideos = new Map<string, FastMp4Source>();
   private loopVideos = new Map<string, StageMedia>();
   private fastDecodeErrors = new Map<string, string>();
@@ -203,8 +214,13 @@ export class OfflineFrameCompositor {
           !clips.some(c => c.id === next.id)) clips.push(next);
       }
     }
+    const overlays = project.exportMode === 'music-video'
+      ? (project.overlays || []).filter(item => item.kind !== 'text' && !!item.url &&
+          item.startTime < project.exportRange.end && item.endTime > project.exportRange.start)
+      : [];
     const videoUrls = new Set(clips.filter(c => c.type === 'video').map(c => c.url));
     const imageUrls = new Set(clips.filter(c => c.type === 'image').map(c => c.url));
+    for (const item of overlays) (item.kind === 'video' ? videoUrls : imageUrls).add(item.url!);
     const backgroundVideoUrl = project.background.type === 'video'
       ? (project.background.videoUrl || (project.background.value && !project.background.value.startsWith('#') ? project.background.value : null)) : null;
     if (backgroundVideoUrl) videoUrls.add(backgroundVideoUrl);
@@ -218,6 +234,7 @@ export class OfflineFrameCompositor {
         // Fast WebCodecs decoding is supported for MP4/MOV. Keep HTMLVideo
         // fallback for other containers, codecs and browser implementations.
         const eligible = (clips.some(clip => clip.type === 'video' && clip.url === url) ||
+          overlays.some(item => item.kind === 'video' && item.url === url) ||
           backgroundVideoUrl === url) &&
           (url.startsWith('blob:') || /\.(mp4|m4v|mov|webm|mkv)(?:[?#]|$)/i.test(url));
         if (eligible) {
@@ -239,7 +256,8 @@ export class OfflineFrameCompositor {
             return;
           }
           const matchingClip = clips.find(clip => clip.url === url);
-          const friendly = matchingClip ? `timeline clip "${matchingClip.id}"` : 'looping background';
+          const friendly = matchingClip ? `timeline clip "${matchingClip.id}"`
+            : overlays.some(item => item.url === url) ? 'overlay video' : 'looping background';
           const fastReason = this.fastDecodeErrors.get(url);
           throw new Error(`Cannot prepare ${friendly}: ${error instanceof Error ? error.message : String(error)}${fastReason ? ` Fast decoder: ${fastReason}` : ''}`);
         }
@@ -276,6 +294,57 @@ export class OfflineFrameCompositor {
     this.loaded = true;
   }
 
+  /** Close decoders for items that are fully behind the export position. */
+  private releaseFinishedSessions(time: number): void {
+    for (const [id, session] of this.clipSessions) {
+      if (session.endTime < time - 0.25) { session.source.dispose(); this.clipSessions.delete(id); }
+    }
+  }
+
+  private dropFastUrl(url: string): void {
+    for (const [id, session] of this.clipSessions) {
+      if (session.url === url) { session.source.dispose(); this.clipSessions.delete(id); }
+    }
+    this.fastVideos.get(url)?.dispose();
+    this.fastVideos.delete(url);
+  }
+
+  /** Decoded picture for one timeline item at a source time. Caller must release(). */
+  private async acquire(item: MediaRef, sourceTime: number): Promise<Acquired | null> {
+    if (item.type === 'image') {
+      const image = this.images.get(item.url);
+      return image ? { source: image, width: image.naturalWidth, height: image.naturalHeight, release() {} } : null;
+    }
+    const master = this.fastVideos.get(item.url);
+    if (master) {
+      let session = this.clipSessions.get(item.id);
+      if (!session) {
+        session = { source: master.fork(), url: item.url, endTime: item.endTime };
+        this.clipSessions.set(item.id, session);
+        this.decoderSessionsOpened++;
+      }
+      try {
+        // Bounded queue in FastMp4Source prevents 1080p decoder pool deadlock.
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const frame = await Promise.race([
+          session.source.frameAt(sourceTime),
+          new Promise<never>((_, reject) => { timer = setTimeout(() =>
+            reject(new Error(`VideoDecoder stalled on clip "${item.id}" at ${sourceTime.toFixed(2)}s`)), 25000); })
+        ]).finally(() => { if (timer !== undefined) clearTimeout(timer); });
+        return { source: frame, width: frame.displayWidth, height: frame.displayHeight,
+          release() { try { frame.close(); } catch {} } };
+      } catch (error) {
+        console.warn('[MV export] Switching stalled clip to browser decoder:', item.id, error);
+        this.dropFastUrl(item.url);
+        this.videos.set(item.url, { element: await loadVideo(item.url, false), lastFrame: NaN });
+      }
+    }
+    const media = this.videos.get(item.url);
+    if (!media) return null;
+    await atTime(media, sourceTime);
+    return { source: media.element, width: media.element.videoWidth, height: media.element.videoHeight, release() {} };
+  }
+
   async frame(time: number): Promise<HTMLCanvasElement> {
     if (!this.loaded) throw new Error('Export frame renderer has not loaded source media.');
     const { project, ctx } = { project: this.project, ctx: this.ctx };
@@ -291,7 +360,7 @@ export class OfflineFrameCompositor {
     if (project.exportMode==='music-video'&&project.showMVVideo===false) {
       // Black background; captions rendered independently below.
     } else if (project.exportMode === 'lyrics-video' || clip?.type === 'vinyl-lyrics') {
-      const lyricsState = useLyricsVideoStore.getState();
+      const lyricsState = this.lyricsState;
       const template = LYRIC_VIDEO_TEMPLATES[project.templateId || lyricsState.selectedTemplateId || 'vinyl'] || LYRIC_VIDEO_TEMPLATES.vinyl;
       const bg: typeof lyricsState.customBackground & {
         videoElement?: HTMLVideoElement | VideoFrame;
@@ -416,58 +485,23 @@ export class OfflineFrameCompositor {
         try { (bg.videoElement as any).close(); } catch {}
       }
     } else if (clip) {
-      if (clip.type === 'video') {
+      if (clip.type === 'video' || clip.type === 'image') {
         const ordered = [...project.videoClips].sort((a, b) => a.startTime - b.startTime);
         const clipIndex = ordered.findIndex(c => c.id === clip.id);
         const previous = ordered[clipIndex - 1];
+        const following = ordered[clipIndex + 1];
         const lead = previous && clip.transition !== 'cut' && Math.abs(previous.endTime - clip.startTime) < 0.05
           ? Math.min(clip.transitionDuration ?? 0.5, (clip.endTime - clip.startTime) / 2,
             (previous.endTime - previous.startTime) / 2) : 0;
-        const sourceTime = clipSourceTime(clip, time, lead);
-        const fast = this.fastVideos.get(clip.url);
-        let renderedFastFrame = false;
-        const clipProgress = (time - clip.startTime) / Math.max(0.01, clip.endTime - clip.startTime);
-        ctx.save();
-        applyMVClipMotion(ctx, getMVClipMotion(clip.effect, clipProgress, W, H), W, H);
-        if (fast) {
-          try {
-            // Sequential fast WebCodecs decoding for MP4 clips.
-            // Bounded queue in FastMp4Source prevents 1080p decoder pool deadlock.
-            const frame = await Promise.race([
-              fast.frameAt(sourceTime),
-              new Promise<never>((_, reject) => setTimeout(() =>
-                reject(new Error(`VideoDecoder stalled on clip "${clip.id}" at ${sourceTime.toFixed(2)}s`)), 25000))
-            ]);
-            try {
-              drawFramedMedia(ctx, frame, W, H, frame.displayWidth, frame.displayHeight, clip);
-            } finally {
-              try { frame.close(); } catch {}
-            }
-            renderedFastFrame = true;
-          } catch (error) {
-            console.warn('[MV export] Switching stalled clip to browser decoder:', clip.id, error);
-            fast.dispose();
-            this.fastVideos.delete(clip.url);
-            const fallback = await loadVideo(clip.url, false);
-            this.videos.set(clip.url, { element: fallback, lastFrame: NaN });
-          }
-        }
-        if (!renderedFastFrame) {
-          const media = this.videos.get(clip.url);
-          if (!media) throw new Error('Missing prepared video clip ' + clip.id);
-          await atTime(media, sourceTime);
-          drawFramedMedia(ctx, media.element, W, H, media.element.videoWidth, media.element.videoHeight, clip);
-        }
-        ctx.restore();
-      } else if (clip.type === 'image') {
-        const image = this.images.get(clip.url);
-        if (!image) throw new Error('Missing prepared image clip ' + clip.id);
-        const duration = Math.max(0.01, clip.endTime - clip.startTime);
-        const progress = Math.max(0, Math.min(1, (time - clip.startTime) / duration));
-        ctx.save();
-        applyMVClipMotion(ctx, getMVClipMotion(clip.effect, progress, W, H), W, H);
-        drawFramedMedia(ctx, image, W, H, image.naturalWidth, image.naturalHeight, clip);
-        ctx.restore();
+        const leavesByTransition = !!following && (following.transition || 'cut') !== 'cut' &&
+          Math.abs(clip.endTime - following.startTime) < 0.05;
+        const media = await this.acquire(clip, clip.type === 'video' ? clipSourceTime(clip, time, lead) : 0);
+        if (!media) throw new Error(`Missing prepared ${clip.type} clip ${clip.id}`);
+        try {
+          // A scene transition replaces the clip's own in/out animation on that side.
+          drawMVClip(ctx, W, H, { ...clip, animIn: lead > 0 ? 'none' : clip.animIn,
+            animOut: leavesByTransition ? 'none' : clip.animOut }, media.source, media.width, media.height, time);
+        } finally { media.release(); }
       } else if (clip.type === 'visualizer') {
         // Deterministic non-live export. Audio-reactive animation needs
         // precomputed PCM analysis, not the unrelated preview AudioContext.
@@ -488,48 +522,40 @@ export class OfflineFrameCompositor {
       const seconds = next && Math.abs(clip.endTime - next.startTime) < 0.05 && type !== 'cut'
         ? Math.min(next.transitionDuration ?? 0.5, (next.endTime - next.startTime) / 2,
           (clip.endTime - clip.startTime) / 2) : 0;
-      if (next && seconds > 0 && time >= next.startTime - seconds && time < next.startTime) {
+      if (next && seconds > 0 && time >= next.startTime - seconds && time < next.startTime &&
+          (next.type === 'image' || next.type === 'video')) {
         const progress = Math.max(0, Math.min(1, (time - (next.startTime - seconds)) / seconds));
-        const eased = progress * progress * (3 - 2 * progress);
-        ctx.save();
-        ctx.globalAlpha = eased;
-        if (type === 'morph') ctx.filter =
-          `blur(${Math.sin(progress * Math.PI) * Math.min(W, H) * 0.004}px)`;
-        if (type === 'slide') ctx.translate(W * (1 - eased), 0);
-        if (type === 'zoom' || type === 'morph') {
-          const size = 1.2 - 0.2 * eased;
-          ctx.translate(W / 2, H / 2);
-          ctx.scale(size, size);
-          ctx.translate(-W / 2, -H / 2);
+        let media: Acquired | null = null;
+        try {
+          media = await this.acquire(next, next.type === 'video'
+            ? clipSourceTime(next, next.startTime, progress * seconds) : 0);
+        } catch (error) { console.warn('[MV export] Incoming transition decoder fallback:', error); }
+        if (media) {
+          const incoming = media;
+          try {
+            drawMVTransition(ctx, W, H, type, progress, time, () => drawMVClip(ctx, W, H,
+              { ...next, animIn: 'none' }, incoming.source, incoming.width, incoming.height, next.startTime));
+          } finally { incoming.release(); }
         }
-        if (next.type === 'image') {
-          const image = this.images.get(next.url);
-          if (image) drawFramedMedia(ctx, image, W, H, image.naturalWidth, image.naturalHeight, next);
-        } else if (next.type === 'video') {
-          const sourceTime = clipSourceTime(next, next.startTime, progress * seconds);
-          const fast = this.fastVideos.get(next.url);
-          let decoded = false;
-          if (fast) {
-            try {
-              const frame = await fast.frameAt(sourceTime);
-              try { drawFramedMedia(ctx, frame, W, H, frame.displayWidth, frame.displayHeight, next); }
-              finally { frame.close(); }
-              decoded = true;
-            } catch (error) { console.warn('[MV export] Incoming transition decoder fallback:', error); }
-          }
-          if (!decoded) {
-            const media = this.videos.get(next.url);
-            if (media) {
-              await atTime(media, sourceTime);
-              drawFramedMedia(ctx, media.element, W, H, media.element.videoWidth, media.element.videoHeight, next);
-            }
-          }
-        }
-        ctx.restore();
       }
     }
+    if (project.exportMode === 'music-video' && project.showMVVideo !== false && project.overlays?.length) {
+      const active = overlaysAt(project.overlays, time);
+      const media = new Map<string, Acquired>();
+      for (const item of active) {
+        if (item.kind === 'text' || !item.url) continue;
+        try {
+          const got = await this.acquire({ id: item.id, url: item.url, type: item.kind, endTime: item.endTime },
+            (item.trimStart ?? 0) + (time - item.startTime));
+          if (got) media.set(item.id, got);
+        } catch (error) { console.warn('[MV export] Overlay frame unavailable:', item.id, error); }
+      }
+      try { drawMVOverlays(ctx, W, H, active, time, item => media.get(item.id) ?? null); }
+      finally { for (const got of media.values()) got.release(); }
+    }
+    this.releaseFinishedSessions(time);
       if (project.exportMode==='music-video' && (project.showMVVideo===false || clip?.type!=='vinyl-lyrics') && project.showLyrics !== false && project.lyrics.lines.length > 0) {
-        const lyricsState = useLyricsVideoStore.getState();
+        const lyricsState = this.lyricsState;
         const storeState = useStore.getState();
         const template = LYRIC_VIDEO_TEMPLATES[project.templateId || lyricsState.selectedTemplateId || 'vinyl'] || LYRIC_VIDEO_TEMPLATES.vinyl;
         const lyricPosSetting = project.lyrics.position || lyricsState.typographyOverride?.position || 'bottom';
@@ -579,6 +605,8 @@ export class OfflineFrameCompositor {
       media.element.load();
     }
     this.videos.clear();
+    for (const session of this.clipSessions.values()) session.source.dispose();
+    this.clipSessions.clear();
     for (const source of this.fastVideos.values()) source.dispose();
     this.fastVideos.clear();
     for (const source of this.loopFastVideos.values()) source.dispose();

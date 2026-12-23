@@ -132,7 +132,7 @@ async function resolveSupportedOutput(project: CanonicalProjectJson) {
   return null;
 }
 
-async function decodeSoundtrack(project: CanonicalProjectJson, signal?: AbortSignal): Promise<AudioBuffer | null> {
+export async function decodeSoundtrack(project: CanonicalProjectJson, signal?: AbortSignal): Promise<AudioBuffer | null> {
   const uri = project.audio.audioDataUri || project.audio.url;
   const segments = mvClipAudioSegments(project);
   if (!uri && !segments.length) return null;

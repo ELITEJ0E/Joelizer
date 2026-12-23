@@ -68,9 +68,9 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
   const [resolution, setResolution] = useState<ExportResolutionType>('1080p');
   // Browser MediaRecorder often drops frames at 1080p/60 on midrange hardware.
   // Prefer 60 FPS by default; 30 FPS remains available for hardware compatibility.
-  const [fps, setFps] = useState<30 | 60>(60);
-  const [exportQuality, setExportQuality] = useState<ExportQualityType>('maximum');
-  const [videoQualityPreset, setVideoQualityPreset] = useState<VideoQualityPreset>('1080-max');
+  const [fps, setFps] = useState<30 | 60>(30);
+  const [exportQuality, setExportQuality] = useState<ExportQualityType>('high');
+  const [videoQualityPreset, setVideoQualityPreset] = useState<VideoQualityPreset>('1080-high');
   const [offlineAvailable, setOfflineAvailable] = useState<boolean | null>(null);
   const [highResPreflight, setHighResPreflight] = useState<'checking' | 'supported' | 'unsupported' | null>(null);
   const chooseVideoQuality = (preset: VideoQualityPreset) => {
@@ -131,6 +131,7 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
   }, [resolution, aspectRatio, fps, offlineAvailable]);
   const [exportMode, setExportMode] = useState<ExportModeType>('lyrics-video');
   const [allowSilentExport, setAllowSilentExport] = useState(false);
+  const [bundleStatus, setBundleStatus] = useState<string | null>(null);
 
   // Lyrics Export State
   const [selectedLyricFormat, setSelectedLyricFormat] = useState<LyricFormatType>('lrc');
@@ -772,8 +773,8 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
                       value={fps}
                       onChange={event => setFps(Number(event.target.value) === 60 ? 60 : 30)}
                       className="h-10 w-full appearance-auto rounded-lg border border-white/15 bg-[#171c23] px-3 pr-2 text-xs text-white outline-none focus:border-emerald-400 focus-visible:ring-2 focus-visible:ring-emerald-400/30 disabled:opacity-50">
-                      <option value={60}>60 FPS · Standard</option>
-                      <option value={30}>30 FPS · Compatibility</option>
+                      <option value={30}>30 FPS · Standard</option>
+                      <option value={60}>60 FPS · For 60 FPS footage</option>
                     </select>
                   </div>
                 </div>
@@ -865,6 +866,30 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
                   <Download size={16} className="inline mr-2" />
                   Export video
                 </button>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-slate-400">
+                  <button type="button" disabled={!!bundleStatus && bundleStatus !== 'done'}
+                    onClick={async () => {
+                      try {
+                        setBundleStatus('Collecting media …');
+                        const { buildProjectBundle } = await import('../../lib/projectBundle');
+                        const bundle = await buildProjectBundle({ resolution, fps, quality: exportQuality, mode: exportMode,
+                          onProgress: setBundleStatus });
+                        downloadFile(bundle.blob, bundle.fileName, 'application/zip');
+                        setBundleStatus('done');
+                      } catch (error) {
+                        setBundleStatus(null);
+                        setExportStage('error');
+                        setExportError(error instanceof Error ? error.message : 'Could not save the project file');
+                        setIsExporting(true);
+                      }
+                    }}
+                    className="rounded px-1 py-0.5 text-slate-300 underline decoration-slate-600 underline-offset-2 hover:text-white disabled:opacity-60">
+                    Save project file for cloud render
+                  </button>
+                  <span role="status">{bundleStatus === 'done'
+                    ? 'Saved. Open it with the notebook in the colab folder.'
+                    : bundleStatus || 'Renders on a free notebook or another computer.'}</span>
+                </div>
               </div>
             )}
           </>

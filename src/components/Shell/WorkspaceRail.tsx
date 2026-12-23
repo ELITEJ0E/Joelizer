@@ -103,7 +103,7 @@ export function WorkspaceRail({ onOpenAudioModal, onOpenShortcutsModal }: Worksp
                 )}
                 strokeWidth={isActive ? 2.2 : 1.8}
               />
-              <span className="text-[9px] font-mono font-semibold tracking-wider leading-none">
+              <span className="text-[10px] font-mono font-semibold tracking-wider leading-none">
                 {ws.label}
               </span>
             </button>
@@ -129,7 +129,7 @@ export function WorkspaceRail({ onOpenAudioModal, onOpenShortcutsModal }: Worksp
             type="button"
             onClick={onOpenShortcutsModal}
             title="Keyboard Shortcuts [?]"
-            className="w-10 h-10 rounded flex items-center justify-center text-[#5e6877] hover:text-[#9aa2ae] hover:bg-[#14181f] transition-colors cursor-pointer"
+            className="w-10 h-10 rounded flex items-center justify-center text-[#8a93a1] hover:text-[#9aa2ae] hover:bg-[#14181f] transition-colors cursor-pointer"
           >
             <Keyboard size={15} />
           </button>

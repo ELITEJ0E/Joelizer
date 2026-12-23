@@ -65,7 +65,7 @@ export function TemplateCarousel() {
                 </div>
 
                 {tmpl.badge && (
-                  <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#161b22] text-accent border border-accent/30 flex items-center gap-1">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#161b22] text-accent border border-accent/30 flex items-center gap-1">
                     <Flame size={10} />
                     {tmpl.badge}
                   </span>
@@ -79,7 +79,7 @@ export function TemplateCarousel() {
 
               {/* Bottom Tag & Selected Indicator */}
               <div className="flex items-center justify-between z-10 pt-1 border-t border-[#232933]/50">
-                <span className="text-[9px] font-mono text-[#7e8999] uppercase tracking-wider">
+                <span className="text-[10px] font-mono text-[#7e8999] uppercase tracking-wider">
                   {tmpl.category}
                 </span>
 

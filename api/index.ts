@@ -1,3 +1,4 @@
+import { safeFetch } from '../server/safeFetch';
 import express from 'express';
 import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
@@ -74,7 +75,7 @@ app.get('/api/proxy-media', async (req, res) => {
       return res.status(400).json({ error: 'Valid http/https target URL parameter required' });
     }
 
-    const mediaRes = await fetch(targetUrl, {
+    const mediaRes = await safeFetch(targetUrl, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
       }

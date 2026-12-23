@@ -1,3 +1,4 @@
+import { safeFetch } from './server/safeFetch';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
@@ -411,7 +412,7 @@ async function startServer() {
         reqHeaders['Range'] = req.headers.range as string;
       }
 
-      const mediaRes = await fetch(targetUrl, {
+      const mediaRes = await safeFetch(targetUrl, {
         headers: reqHeaders
       });
 

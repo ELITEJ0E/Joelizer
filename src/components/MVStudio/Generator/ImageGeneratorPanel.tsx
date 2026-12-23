@@ -123,13 +123,13 @@ export function ImageGeneratorPanel() {
           <button
             onClick={handleCopyPrompt}
             disabled={!prompt.trim()}
-            className="flex items-center gap-1 text-[9px] text-[#7e8999] hover:text-[#f0f3f6] font-semibold uppercase tracking-wider transition-colors disabled:opacity-40 cursor-pointer"
+            className="flex items-center gap-1 text-[10px] text-[#7e8999] hover:text-[#f0f3f6] font-semibold uppercase tracking-wider transition-colors disabled:opacity-40 cursor-pointer"
           >
             <Copy size={10} /> Copy Prompt
           </button>
           <button
             onClick={handleGenerateFromLyrics}
-            className="flex items-center gap-1 text-[9px] text-accent hover:text-accent/80 font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+            className="flex items-center gap-1 text-[10px] text-accent hover:text-accent/80 font-semibold uppercase tracking-wider transition-colors cursor-pointer"
           >
             <Wand2 size={10} /> Random from Lyrics
           </button>
@@ -199,7 +199,7 @@ export function ImageGeneratorPanel() {
                 <Sparkles size={13} className="text-accent" />
                 Perchance AI Generator Hub
               </span>
-              <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#0a0c0f] text-[#7e8999] font-mono border border-[#232933]">
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#0a0c0f] text-[#7e8999] font-mono border border-[#232933]">
                 External Hub
               </span>
             </div>
@@ -238,7 +238,7 @@ export function ImageGeneratorPanel() {
                 <ImageIcon size={12} className="text-accent" />
                 Import Generated Image
               </span>
-              <span className="text-[9px] text-[#7e8999] font-normal">Copy Image URL & Paste Here</span>
+              <span className="text-[10px] text-[#7e8999] font-normal">Copy Image URL & Paste Here</span>
             </label>
 
             <div className="flex gap-2">

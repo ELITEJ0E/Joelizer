@@ -392,7 +392,7 @@ export function DAWTopBar() {
           >
             <ZoomOut size={13} />
           </button>
-          <span className="text-[9px] font-mono px-1 text-slate-400">{Math.round(timelineZoom)}px</span>
+          <span className="text-[10px] font-mono px-1 text-slate-400">{Math.round(timelineZoom)}px</span>
           <button
             onClick={() => setTimelineZoom(z => z + 15)}
             className="p-1 rounded text-slate-400 hover:text-white hover:bg-white/10"

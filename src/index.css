@@ -22,7 +22,7 @@
   
   --text-primary: #f0f3f6;
   --text-secondary: #9aa2ae;
-  --text-muted: #5e6877;
+  --text-muted: #8a93a1;
   
   --accent: #00e676;
   --accent-hover: #00c853;
@@ -136,4 +136,36 @@ body {
 }
 .studio-subtle-scroll::-webkit-scrollbar-thumb:hover {
   background: #53657c;
+}
+
+/* Design tokens for new editor surfaces. Use these instead of raw hex values. */
+:root {
+  --jz-bg: #111318;
+  --jz-surface: #191c22;
+  --jz-raised: #23272f;
+  --jz-line: #323843;
+  --jz-text: #eceff3;
+  --jz-text-2: #aeb6c2;
+  --jz-text-3: #8a93a1;
+  --jz-video: #6ea8fe;
+  --jz-lyrics: #f2b84b;
+  --jz-audio: #3ccb9b;
+  --jz-effect: #c792ea;
+  --jz-danger: #ff6b6b;
+}
+
+/* Every control shows keyboard focus, even where a component forgot to style it. */
+:where(button, [role="button"], a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Respect the system "reduce motion" setting everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

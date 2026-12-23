@@ -6,6 +6,8 @@ import { useMVStore } from '../store/useMVStore';
 import { useLyricsVideoStore } from '../store/useLyricsVideoStore';
 import { resolveMVLyricsStyle } from './mvLyricsStyle';
 import { stageAssetIfNeeded } from './assetStaging';
+import { pickClipLook } from './mvClipLook';
+import type { MVOverlayItem } from './mvOverlays';
 import { 
   CanonicalProjectJson, 
   CanonicalLyricLine, 
@@ -39,7 +41,7 @@ export async function buildCanonicalProjectJson(options?: {
   const soundtrackSpeed = exportMode === 'music-video'
     ? Math.max(0.1, Math.min(8, mvStore.soundtrackSpeed ?? 1)) : 1;
   const maxMVClipEnd = exportMode === 'music-video'
-    ? Math.max(0, ...mvStore.timelineClips.map(clip => clip.endTime))
+    ? Math.max(0, ...mvStore.timelineClips.map(clip => clip.endTime), ...(mvStore.overlayItems || []).map(item => item.endTime))
     : 0;
   const maxLyricEnd = Math.max(0, ...(mainStore.lyricsSettings.lines || []).map(line => line.endTime || 0));
   const projectEnd = Math.max(audioDuration / soundtrackSpeed, maxMVClipEnd, maxLyricEnd) || 10;
@@ -125,17 +127,24 @@ export async function buildCanonicalProjectJson(options?: {
   const rawClips = exportMode === 'music-video' ? (mvStore.timelineClips || []) : [];
   const canonicalClips: CanonicalVideoClip[] = [];
 
+  // Upload each source file once, however many clips are cut from it.
+  const stagedByAsset = new Map<string, Promise<string>>();
+  const resolveAssetUrl = (assetId: string): Promise<string> => {
+    const cached = stagedByAsset.get(assetId);
+    if (cached) return cached;
+    const asset = mvStore.videoAssets.find(a => a.id === assetId);
+    const local = asset?.url || assetId;
+    const pending = (async () => {
+      if (options?.skipStaging || !local) return local;
+      return (await stageAssetIfNeeded(asset?.file || local, `asset_${assetId}`)) || local;
+    })();
+    stagedByAsset.set(assetId, pending);
+    return pending;
+  };
+
   for (const clip of rawClips) {
     const asset = mvStore.videoAssets.find(a => a.id === clip.assetId);
-    let clipUrl = asset?.url || clip.assetId;
-
-    if (!options?.skipStaging && clipUrl) {
-      if (asset?.file) {
-        clipUrl = (await stageAssetIfNeeded(asset.file, `clip_${clip.id}`)) || clipUrl;
-      } else {
-        clipUrl = (await stageAssetIfNeeded(clipUrl, `clip_${clip.id}`)) || clipUrl;
-      }
-    }
+    const clipUrl = await resolveAssetUrl(clip.assetId);
 
     const transition = getEffectiveMVTransition(
       clip, mvStore.autoTransitions, mvStore.defaultTransition, mvStore.transitionDuration
@@ -160,8 +169,16 @@ export async function buildCanonicalProjectJson(options?: {
       offsetY: clip.offsetY,
       effect: clip.effect || 'none',
       transition: transition.type,
-      transitionDuration: transition.duration
+      transitionDuration: transition.duration,
+      ...pickClipLook(clip)
     });
+  }
+
+  const overlays: MVOverlayItem[] = [];
+  for (const item of exportMode === 'music-video' ? (mvStore.overlayItems || []) : []) {
+    if (item.kind === 'text') { overlays.push({ ...item }); continue; }
+    if (!item.assetId || !mvStore.videoAssets.some(a => a.id === item.assetId)) continue;
+    overlays.push({ ...item, url: await resolveAssetUrl(item.assetId) });
   }
 
   // Typography & background configuration
@@ -286,6 +303,7 @@ export async function buildCanonicalProjectJson(options?: {
       enabled: lyricsVideoStore.showVisualizer ?? (vis.enabled !== false && lyricsVideoStore.selectedTemplateId !== 'cinematic-clean')
     },
     videoClips: canonicalClips,
+    overlays,
     showMVVideo:exportMode!=='music-video'||mvStore.visTrackVisible!==false,
     overlayEffects: exportMode === 'music-video' ? useOverlayEffectsStore.getState().mv : useOverlayEffectsStore.getState().lyrics,
     effects: {

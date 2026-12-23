@@ -430,7 +430,7 @@ export function AudioSourceModal({ isOpen, onClose, onLyricsExtracted, onAutoTra
               <div className="space-y-1.5">
                 <label className="text-[11px] font-mono font-bold uppercase text-slate-300 flex items-center justify-between">
                   <span>Audio Stream or Song URL</span>
-                  <span className="text-[9px] text-slate-500 lowercase font-normal">e.g. direct audio URL or web song link</span>
+                  <span className="text-[10px] text-slate-500 lowercase font-normal">e.g. direct audio URL or web song link</span>
                 </label>
                 <div className="flex items-center gap-2">
                   <div className="relative flex-1 min-w-0">
@@ -520,7 +520,7 @@ export function AudioSourceModal({ isOpen, onClose, onLyricsExtracted, onAutoTra
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex items-center gap-2">
                         <h4 className="text-sm font-bold text-white truncate">{songInfo.title}</h4>
-                        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 uppercase">
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 uppercase">
                           Online Audio
                         </span>
                       </div>
@@ -538,7 +538,7 @@ export function AudioSourceModal({ isOpen, onClose, onLyricsExtracted, onAutoTra
                         <FileText size={13} className="text-emerald-400" />
                         <span>Lyrics text ready from audio source</span>
                       </div>
-                      <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 font-bold">
+                      <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 font-bold">
                         Ready
                       </span>
                     </div>

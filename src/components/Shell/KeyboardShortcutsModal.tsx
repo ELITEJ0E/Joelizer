@@ -78,7 +78,7 @@ export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsMod
         <div className="p-4 space-y-4 max-h-[75vh] overflow-y-auto">
           {shortcuts.map((section, idx) => (
             <div key={idx} className="space-y-1.5">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#5e6877] font-bold">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-[#8a93a1] font-bold">
                 {section.category}
               </span>
               <div className="bg-[#171b22] border border-[#232933] rounded divide-y divide-[#232933]">

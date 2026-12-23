@@ -7,9 +7,10 @@ import { animate, stagger } from 'animejs';
 import { VideoFramingControls } from '../shared/VideoFramingControls';
 import { OverlayEffectsPanel } from '../shared/OverlayEffectsPanel';
 import { LyricSizeControl } from '../LyricsStudio/LyricSizeControl';
+import { useCoarseTime } from '../../hooks/usePlaybackTime';
 
 export function MVSettingsPanel() {
-  const currentTime = useStore(s => s.currentTime);
+  const currentTime = useCoarseTime();
   const timelineClips = useMVStore(s => s.timelineClips);
   const selectedClipId = useMVStore(s => s.selectedClipId);
   const videoAssets = useMVStore(s => s.videoAssets);
