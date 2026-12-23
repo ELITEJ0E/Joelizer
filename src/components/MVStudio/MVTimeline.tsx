@@ -26,11 +26,9 @@ import { WordContextBar } from './Timeline/WordContextBar';
 import { TrackHeaderMenu } from './Timeline/TrackHeaderMenu';
 import { ClipSpeedPopover } from './Timeline/ClipSpeedPopover';
 import { getClipSpeed } from '../../lib/clipSpeed';
-import { getMarqueeMVClipIds, moveMVClipGroup } from '../../lib/mvGroupMove';
 import { useCoarseTime, usePlaybackTimeEffect, playbackNow } from '../../hooks/usePlaybackTime';
-import { OverlayLane } from './Timeline/OverlayLane';
 import { WaveformCanvas } from './Timeline/WaveformCanvas';
-import { defaultTextOverlay } from '../../lib/mvOverlays';
+import { getMarqueeMVClipIds, moveMVClipGroup } from '../../lib/mvGroupMove';
 
 interface DragSession {
   target: 'clip-body' | 'clip-left' | 'clip-right' | 'lyric-body' | 'lyric-left' | 'lyric-right' | 'word-body' | 'word-left' | 'word-right';
@@ -52,12 +50,20 @@ export function MVTimeline() {
   const trackRef = useRef<HTMLDivElement>(null);
 
   // Audio / Player State
-  // Coarse while playing (the playhead itself moves through a ref), exact while paused.
-  const currentTime = useCoarseTime();
+  // The playhead moves through a ref, so playback does not re-render the whole timeline.
+  const currentTime = useCoarseTime(100);
   const rawAudioDuration = useStore(s => s.audioDuration) || 120;
   const soundtrackSpeed = useMVStore(s => s.soundtrackSpeed);
   const setSoundtrackSpeed = useMVStore(s => s.setSoundtrackSpeed);
-  const duration = Math.max(rawAudioDuration, rawAudioDuration / soundtrackSpeed);
+  const dragSessionRef = useRef<DragSession | null>(null);
+  // Clips may run past the end of the song; keep them reachable. The length is
+  // held while dragging so the scale does not move under the pointer.
+  const lastClipEnd = useMVStore(s => s.timelineClips.reduce((end, clip) => Math.max(end, clip.endTime), 0));
+  const heldDurationRef = useRef(0);
+  if (!dragSessionRef.current || !heldDurationRef.current) {
+    heldDurationRef.current = Math.max(rawAudioDuration, rawAudioDuration / soundtrackSpeed, lastClipEnd);
+  }
+  const duration = heldDurationRef.current;
   const setCurrentTime = useStore(s => s.setCurrentTime);
   const isPlaying = useStore(s => s.isPlaying);
   const setIsPlaying = useStore(s => s.setIsPlaying);
@@ -142,7 +148,6 @@ export function MVTimeline() {
   const [activeTrackMenu, setActiveTrackMenu] = useState<{track:'vis'|'lyr'|'aud';anchor:TimelinePopupAnchor}|null>(null);
 
   // Drag Session Ref & State (Pointer capture)
-  const dragSessionRef = useRef<DragSession | null>(null);
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const [speedMenu, setSpeedMenu] = useState<{ id: string; anchor:TimelinePopupAnchor } | null>(null);
   const [soundtrackSpeedMenu, setSoundtrackSpeedMenu] = useState<TimelinePopupAnchor | null>(null);
@@ -225,16 +230,11 @@ export function MVTimeline() {
         e.preventDefault();
         redo();
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && !isInput) {
-        const mv = useMVStore.getState();
-        if (mv.selectedOverlayId && !selectedClipId) {
+        if (selectedClipId || selectedClipIds.length) {
           e.preventDefault();
-          mv.removeOverlayItem(mv.selectedOverlayId);
-          recordSnapshot('Delete overlay');
-        } else if (selectedClipId || selectedClipIds.length) {
-          e.preventDefault();
-          // Every selected clip goes in one undo step. Shift closes the gap (ripple delete).
-          const ids = selectedClipIds.length ? selectedClipIds : [selectedClipId!];
-          mv.removeTimelineClips(ids, e.shiftKey ? true : undefined);
+          // Every selected clip goes in one undo step.
+          const ids = [...new Set([...selectedClipIds, ...(selectedClipId ? [selectedClipId] : [])])];
+          ids.forEach(id => removeTimelineClip(id));
           setSelectedClipIds([]);
           setSelectedClipId(null);
           recordSnapshot(ids.length > 1 ? `Delete ${ids.length} clips` : 'Delete Clip');
@@ -247,16 +247,6 @@ export function MVTimeline() {
           deleteLyricLine(selectedLyricId);
           setSelectedLyricId(null);
         }
-      } else if ((key === 'q' || key === 'w') && !isInput && !modifier && !e.altKey && selectedClipId) {
-        // Trim everything before (Q) or after (W) the playhead.
-        if (useMVStore.getState().trimClipAtPlayhead(selectedClipId, key === 'q' ? 'left' : 'right', playbackNow())) {
-          e.preventDefault();
-          recordSnapshot(key === 'q' ? 'Trim before playhead' : 'Trim after playhead');
-        }
-      } else if (key === 't' && !isInput && !modifier && !e.altKey) {
-        e.preventDefault();
-        useMVStore.getState().addOverlayItem(defaultTextOverlay(Number(playbackNow().toFixed(2))));
-        recordSnapshot('Add title');
       } else if ((e.key === 's' || e.key === 'S') && !isInput && (e.ctrlKey || e.metaKey)) {
         // Toggle snapping
         e.preventDefault();
@@ -266,7 +256,7 @@ export function MVTimeline() {
           e.preventDefault();
           const clip = timelineClips.find(c => c.id === selectedClipId);
           if (clip) {
-            const newStart = Math.min(currentTime, clip.endTime - 0.2);
+            const newStart = Math.min(playbackNow(), clip.endTime - 0.2);
             updateTimelineClip(selectedClipId, { startTime: newStart });
             recordSnapshot('Trim Clip In-Point [');
           }
@@ -276,7 +266,7 @@ export function MVTimeline() {
           e.preventDefault();
           const clip = timelineClips.find(c => c.id === selectedClipId);
           if (clip) {
-            const newEnd = Math.max(currentTime, clip.startTime + 0.2);
+            const newEnd = Math.max(playbackNow(), clip.startTime + 0.2);
             updateTimelineClip(selectedClipId, { endTime: newEnd });
             recordSnapshot('Trim Clip Out-Point ]');
           }
@@ -296,7 +286,7 @@ export function MVTimeline() {
       if (e.ctrlKey || e.metaKey || e.altKey) {
         e.preventDefault();
         const zoomFactor = Math.pow(1.002, -e.deltaY);
-        setZoom(z => Math.min(60, Math.max(1, z * zoomFactor)));
+        setZoom(z => Math.min(20, Math.max(1, z * zoomFactor)));
       }
     };
 
@@ -817,39 +807,28 @@ export function MVTimeline() {
         });
         commitTimeline();
       } else if (action === 'auto-fill') {
-        const media = videoAssets.filter(asset => asset.type === 'video' || asset.type === 'image');
-        if (media.length > 0) {
-          // Fill only the empty stretches. Existing clips, locked or not, are left alone.
-          const existing = [...timelineClips].sort((a, b) => a.startTime - b.startTime);
-          const gaps: [number, number][] = [];
-          let cursor = 0;
-          for (const clip of existing) {
-            if (clip.startTime - cursor > 0.3) gaps.push([cursor, clip.startTime]);
-            cursor = Math.max(cursor, clip.endTime);
-          }
-          if (duration - cursor > 0.3) gaps.push([cursor, duration]);
-          const newClips: TimelineClip[] = [];
+        if (videoAssets.length > 0) {
+          let cur = 0;
           let idx = 0;
-          for (const [from, to] of gaps) {
-            let cur = from;
-            while (to - cur > 0.3) {
-              const asset = media[idx % media.length];
-              const end = Math.min(to, cur + Math.min(4, asset.duration || 4));
-              newClips.push({
-                id: `clip-auto-${Date.now()}-${idx}`,
-                assetId: asset.id,
-                startTime: Number(cur.toFixed(2)),
-                endTime: Number(end.toFixed(2)),
-                trimStart: 0,
-                trimEnd: Number((end - cur).toFixed(2)),
-                locked: false,
-                type: asset.type,
-              });
-              cur = end;
-              idx++;
-            }
+          const newClips: TimelineClip[] = [];
+          while (cur < duration) {
+            const asset = videoAssets[idx % videoAssets.length];
+            const clipDur = Math.min(4, asset.duration || 4);
+            const end = Math.min(duration, cur + clipDur);
+            newClips.push({
+              id: `clip-auto-${Date.now()}-${idx}`,
+              assetId: asset.id,
+              startTime: Number(cur.toFixed(2)),
+              endTime: Number(end.toFixed(2)),
+              trimStart: 0,
+              trimEnd: end - cur,
+              locked: false,
+              type: asset.type,
+            });
+            cur = end;
+            idx++;
           }
-          useMVStore.getState().addGapFillClips(newClips);
+          useMVStore.getState().setTimelineClips(newClips);
           commitTimeline();
         }
       } else if (action === 'clear-clips') {
@@ -913,12 +892,6 @@ export function MVTimeline() {
   usePlaybackTimeEffect(time => {
     if (playheadRef.current) playheadRef.current.style.left = `${duration > 0 ? (time / duration) * 100 : 0}%`;
   }, [duration]);
-  const magneticTimeline = useMVStore(s => s.magneticTimeline);
-  const overlaySnapTimes = useCallback(() => {
-    const mv = useMVStore.getState();
-    return [playbackNow(), 0, ...mv.timelineClips.flatMap(c => [c.startTime, c.endTime]),
-      ...(useStore.getState().lyricsSettings?.lines || []).map(l => l.startTime)];
-  }, []);
 
   return (
     <div 
@@ -975,19 +948,6 @@ export function MVTimeline() {
             title="Paste copied clip at playhead (Ctrl+V / Cmd+V)"
             className="shrink-0 rounded border border-[#303846] bg-[#161b22] px-2 py-1 text-[10px] font-mono font-semibold text-[#d1dae4] disabled:opacity-30 hover:border-accent/60">
             Paste
-          </button>
-
-          <button type="button"
-            onClick={() => { useMVStore.getState().addOverlayItem(defaultTextOverlay(Number(playbackNow().toFixed(2)))); recordSnapshot('Add title'); }}
-            title="Add a title at the playhead (T)"
-            className="shrink-0 rounded border border-[#303846] bg-[#161b22] px-2 py-1 text-[11px] font-semibold text-[#d1dae4] hover:border-[#c792ea] flex items-center gap-1">
-            <Type size={11} /> Text
-          </button>
-          <button type="button" aria-pressed={magneticTimeline}
-            onClick={() => useMVStore.getState().setMagneticTimeline(!magneticTimeline)}
-            title="Magnetic main track: deleting or trimming a clip closes the gap. Shift+Delete always closes the gap."
-            className={`shrink-0 rounded border px-2 py-1 text-[11px] font-semibold flex items-center gap-1 ${magneticTimeline ? 'border-accent/50 bg-[#161b22] text-accent' : 'border-[#303846] bg-[#12161c] text-[#8a93a1] hover:text-[#f0f3f6]'}`}>
-            <Layers size={11} /> Ripple
           </button>
 
           {/* Magnetic Snapping Toggle */}
@@ -1131,7 +1091,7 @@ export function MVTimeline() {
           </button>
           {/* Zoom Out */}
           <button
-            onClick={() => setZoom(z => Math.max(1, z / 1.25))}
+            onClick={() => setZoom(z => Math.max(1, z - 0.5))}
             className="p-1 rounded bg-[#12161c] hover:bg-[#161b22] border border-[#232933] text-[#7e8999] hover:text-[#f0f3f6] cursor-pointer"
             title="Zoom Out"
           >
@@ -1142,7 +1102,7 @@ export function MVTimeline() {
           <input
             type="range"
             min="1"
-            max="60"
+            max="15"
             step="0.2"
             value={zoom}
             onChange={(e) => setZoom(parseFloat(e.target.value))}
@@ -1152,7 +1112,7 @@ export function MVTimeline() {
 
           {/* Zoom In */}
           <button
-            onClick={() => setZoom(z => Math.min(60, z * 1.25))}
+            onClick={() => setZoom(z => Math.min(20, z + 0.5))}
             className="p-1 rounded bg-[#12161c] hover:bg-[#161b22] border border-[#232933] text-[#7e8999] hover:text-[#f0f3f6] cursor-pointer"
             title="Zoom In"
           >
@@ -1192,7 +1152,7 @@ export function MVTimeline() {
               {(selectedLyric ?? displayLyrics.find(line => currentTime >= line.startTime && currentTime < line.endTime)
                 ?? displayLyrics.find(line => line.startTime >= currentTime))?.text || 'Select a lyric'}
             </span>
-            <span className="text-[10px] text-[#92a2b5]">Tap to select · timeline zoom {zoom.toFixed(1)}x</span>
+            <span className="text-[9px] text-[#92a2b5]">Tap to select · timeline zoom {zoom.toFixed(1)}x</span>
           </button>
           <button type="button"
             className="shrink-0 rounded-md border border-[#35475b] bg-[#1d2a3a] p-2 text-accent"
@@ -1216,27 +1176,15 @@ export function MVTimeline() {
       {/* TIMELINE MAIN CONTAINER (Track Headers + Scrollable Tracks) */}
       {/* ========================================================================= */}
       <div data-mv-track-scroll className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-width:thin] [scrollbar-color:#34414e_transparent]">
-      <div className={`flex relative bg-[#0a0c0f] ${wordsExpanded ? 'min-h-[max(100%,284px)] sm:min-h-[max(100%,268px)]' : 'min-h-[max(100%,252px)] sm:min-h-[max(100%,236px)]'}`}>
+      <div className={`flex relative bg-[#0a0c0f] ${wordsExpanded ? 'min-h-[max(100%,236px)] sm:min-h-[max(100%,220px)]' : 'min-h-[max(100%,204px)] sm:min-h-[max(100%,188px)]'}`}>
         
         {/* ========================================================================= */}
         {/* LEFT FIXED TRACK HEADERS */}
         {/* ========================================================================= */}
         <div className="w-28 bg-[#0e1115] border-r border-[#232933] flex flex-col shrink-0 z-30 shadow-lg">
           {/* Header Spacer (matches ruler height) */}
-          <div className="h-9 border-b border-[#232933] bg-[#12161c] flex items-end px-2 pb-1 text-[11px] text-[#8a93a1] font-semibold">
-            <span>Song</span>
-          </div>
-
-          {/* Overlay Track Header */}
-          <div className="h-9 border-b border-[#232933] px-1.5 flex items-center justify-between bg-[#12161c]/40">
-            <span className="text-[11px] font-semibold text-[#f0f3f6] flex items-center gap-1">
-              <Layers size={11} className="text-[#c792ea]" /> Overlay
-            </span>
-            <button type="button" title="Add a title at the playhead (T)" aria-label="Add title"
-              onClick={() => { useMVStore.getState().addOverlayItem(defaultTextOverlay(Number(playbackNow().toFixed(2)))); recordSnapshot('Add title'); }}
-              className="rounded border border-[#232933] bg-[#161b22] p-1 text-[#8a93a1] hover:text-[#f0f3f6]">
-              <Plus size={11} />
-            </button>
+          <div className="h-6 border-b border-[#232933] bg-[#12161c] flex items-center px-2 text-[9px] font-mono text-[#7e8999] font-bold uppercase tracking-wider">
+            <span>TRACKS</span>
           </div>
 
           {/* VIS Track Header */}
@@ -1272,7 +1220,7 @@ export function MVTimeline() {
             <div className="flex items-center justify-between">
               <button
                 onClick={() => handleTrackAction('vis', 'add-visualizer')}
-                className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#161b22] hover:bg-[#1f2631] border border-[#232933] text-[#7e8999] hover:text-[#f0f3f6] flex items-center gap-0.5 cursor-pointer"
+                className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#161b22] hover:bg-[#1f2631] border border-[#232933] text-[#7e8999] hover:text-[#f0f3f6] flex items-center gap-0.5 cursor-pointer"
                 title="Add scene clip"
               >
                 <Plus size={9} /> Media
@@ -1313,7 +1261,7 @@ export function MVTimeline() {
                 <button
                   onClick={() => setWordsExpanded(!wordsExpanded)}
                   title={wordsExpanded ? 'Collapse word layer' : 'Expand word layer'}
-                  className={`px-1 py-0.5 rounded text-[10px] font-mono font-bold flex items-center gap-0.5 cursor-pointer ${
+                  className={`px-1 py-0.5 rounded text-[8px] font-mono font-bold flex items-center gap-0.5 cursor-pointer ${
                     wordsExpanded ? 'bg-[#161b22] text-accent border border-accent/40' : 'bg-[#12161c] text-[#7e8999] hover:text-[#f0f3f6] border border-[#232933]'
                   }`}
                 >
@@ -1343,10 +1291,10 @@ export function MVTimeline() {
           {/* Sub-Header: WORD Timeline Layer (when expanded) */}
           {wordsExpanded && (
             <div className="h-8 border-b border-[#232933] px-1.5 flex items-center justify-between bg-[#12161c]/50">
-              <span className="font-mono text-[10px] font-bold text-amber-400 flex items-center gap-0.5 pl-2">
+              <span className="font-mono text-[9px] font-bold text-amber-400 flex items-center gap-0.5 pl-2">
                 └ WORD
               </span>
-              <span className="text-[10px] font-mono text-[#7e8999]">
+              <span className="text-[8px] font-mono text-[#7e8999]">
                 Sync
               </span>
             </div>
@@ -1364,7 +1312,7 @@ export function MVTimeline() {
                   closeTimelinePopups();
                   if(!wasOpen)setSoundtrackSpeedMenu(timelinePopupAnchor(event.currentTarget));
                 }} title="Soundtrack playback speed" aria-label="Edit soundtrack speed"
-                  className="px-1 rounded border border-emerald-800/60 text-[10px] font-mono text-emerald-300 hover:bg-emerald-900/30">
+                  className="px-1 rounded border border-emerald-800/60 text-[9px] font-mono text-emerald-300 hover:bg-emerald-900/30">
                   {soundtrackSpeed.toFixed(2)}×
                 </button>
                 <button
@@ -1421,7 +1369,6 @@ export function MVTimeline() {
           onClick={(e) => {
             // The VIS lane handles its own selection and marquee gestures.
             if ((e.target as HTMLElement).closest('[data-mv-vis-lane]')) return;
-            useMVStore.getState().setSelectedOverlayId(null);
             setSelectedClipIds([]);
             setSelectedClipId(null);
             setSelectedLyricId(null);
@@ -1447,16 +1394,16 @@ export function MVTimeline() {
                 if (scrubFrameRef.current !== null) cancelAnimationFrame(scrubFrameRef.current);
                 scrubFrameRef.current = null;
               }}
-              className="h-9 bg-[#0e1115] border-b border-[#232933] relative text-[10px] font-mono text-[#8a93a1] cursor-ew-resize select-none"
+              className="h-6 bg-[#0e1115] border-b border-[#232933] relative text-[9px] font-mono text-[#7e8999] flex items-center cursor-ew-resize select-none"
             >
               {/* Dynamic Ruler Ticks & Section Markers */}
               {Array.from({ length: Math.max(13, Math.round(12 * zoom)) + 1 }, (_, i) => (duration / Math.max(12, Math.round(12 * zoom))) * i).map((tick, idx) => (
                 <div 
                   key={idx}
-                  className="absolute bottom-0 flex flex-col items-center -translate-x-1/2 pointer-events-none"
+                  className="absolute flex flex-col items-center -translate-x-1/2 pointer-events-none"
                   style={{ left: `${(tick / duration) * 100}%` }}
                 >
-                  <span className="text-[10px] font-mono opacity-80">{formatTime(tick)}</span>
+                  <span className="text-[8px] font-mono opacity-80">{formatTime(tick)}</span>
                   <div className="w-[1px] h-1.5 bg-[#232933]" />
                 </div>
               ))}
@@ -1465,9 +1412,8 @@ export function MVTimeline() {
               {effectiveSongAnalysis?.sections?.map((sec, i) => (
                 <div
                   key={i}
-                  title={`${sec.title} · ${formatTime(sec.startTime)} to ${formatTime(sec.endTime)}`}
-                  className={`absolute top-0 h-3.5 overflow-hidden border-l border-[#f2b84b]/70 pl-1 text-[10px] font-sans font-semibold leading-[14px] text-[#f2b84b] whitespace-nowrap pointer-events-none ${i % 2 ? 'bg-[#f2b84b]/10' : 'bg-[#f2b84b]/20'}`}
-                  style={{ left: `${(sec.startTime / duration) * 100}%`, width: `${(Math.max(0, sec.endTime - sec.startTime) / duration) * 100}%` }}
+                  className="absolute top-0.5 px-1.5 py-0.2 rounded text-[7px] font-mono font-bold uppercase tracking-wider bg-[#161b22] border border-[#232933] text-yellow-400 pointer-events-none -translate-x-1/2"
+                  style={{ left: `${(sec.startTime / duration) * 100}%` }}
                 >
                   {sec.title}
                 </div>
@@ -1478,7 +1424,6 @@ export function MVTimeline() {
             {/* TRACK LANES */}
             {/* ===================================================================== */}
             <div className="flex flex-col">
-              <OverlayLane duration={duration} containerRef={containerRef} snapTimes={snappingEnabled ? overlaySnapTimes : undefined} />
 
               {/* ----------------------------------------------------------------- */}
               {/* TRACK 1: VISUAL (VIS) */}
@@ -1592,7 +1537,7 @@ export function MVTimeline() {
                       <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-transparent to-black/60 pointer-events-none" />
 
                       {/* Label & Type Icon */}
-                      <div className="absolute left-2 right-2 flex items-center justify-between pointer-events-none z-10 text-[10px] font-mono text-[#f0f3f6] truncate">
+                      <div className="absolute left-2 right-2 flex items-center justify-between pointer-events-none z-10 text-[9px] font-mono text-[#f0f3f6] truncate">
                         <span className="truncate flex items-center gap-1 font-bold">
                           {isVinyl ? (
                             <span className="text-purple-300">💿</span>
@@ -1735,7 +1680,7 @@ export function MVTimeline() {
                             className="absolute left-0 top-0 bottom-0 w-1.5 bg-amber-200/40 hover:bg-white z-30 cursor-ew-resize opacity-0 group-hover/word:opacity-100"
                           />
 
-                          <span className="text-[10px] font-sans truncate pointer-events-none">
+                          <span className="text-[9px] font-sans truncate pointer-events-none">
                             {w.word}
                           </span>
 
@@ -1762,12 +1707,12 @@ export function MVTimeline() {
                   {waveformPeaks && waveformPeaks.length > 0 ? (
                     <WaveformCanvas peaks={waveformPeaks} />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-emerald-600/40 text-[10px] font-mono uppercase tracking-widest">
+                    <div className="w-full h-full flex items-center justify-center text-emerald-600/40 text-[9px] font-mono uppercase tracking-widest">
                       Audio Waveform Track
                     </div>
                   )}
                 </div>
-                <span className="absolute left-2 top-0.5 rounded bg-[#0d231b]/90 px-1 text-[10px] font-mono font-semibold text-emerald-300 pointer-events-none">
+                <span className="absolute left-2 top-0.5 rounded bg-[#0d231b]/90 px-1 text-[9px] font-mono font-semibold text-emerald-300 pointer-events-none">
                   {audioMuted ? 'Muted' : 'Audio'} · {soundtrackSpeed.toFixed(2)}×
                 </span>
 
@@ -1795,7 +1740,7 @@ export function MVTimeline() {
                 className="absolute top-0 bottom-0 w-0.5 bg-emerald-400 z-50 pointer-events-none shadow-[0_0_10px_#10b981]"
                 style={{ left: `${(activeSnapGuide.time / duration) * 100}%` }}
               >
-                <div className="absolute top-7 -translate-x-1/2 px-1.5 py-0.5 bg-emerald-900/90 text-emerald-200 border border-emerald-400 text-[10px] font-mono font-bold rounded shadow-lg whitespace-nowrap">
+                <div className="absolute top-7 -translate-x-1/2 px-1.5 py-0.5 bg-emerald-900/90 text-emerald-200 border border-emerald-400 text-[8px] font-mono font-bold rounded shadow-lg whitespace-nowrap">
                   {activeSnapGuide.label}
                 </div>
               </div>
