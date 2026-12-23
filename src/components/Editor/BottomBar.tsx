@@ -57,7 +57,7 @@ export function BottomBar() {
       {/* Top progress bar for mobile & desktop */}
       <div className="w-full flex items-center gap-2 mb-1.5 sm:mb-1">
         <span 
-          className="text-[10px] sm:text-[10px] font-mono font-bold w-8 sm:w-9 text-right tabular-nums transition-colors shrink-0"
+          className="text-[9px] sm:text-[10px] font-mono font-bold w-8 sm:w-9 text-right tabular-nums transition-colors shrink-0"
           style={{ color: audioUrl ? activeColor : 'rgba(255,255,255,0.3)' }}
         >
           {formatTime(currentTime)}
@@ -75,7 +75,7 @@ export function BottomBar() {
           formatTooltip={formatTime}
           className="flex-1"
         />
-        <span className="text-[10px] sm:text-[10px] font-mono font-bold w-8 sm:w-9 text-slate-400 tabular-nums shrink-0">
+        <span className="text-[9px] sm:text-[10px] font-mono font-bold w-8 sm:w-9 text-slate-400 tabular-nums shrink-0">
           {formatTime(audioDuration)}
         </span>
       </div>
@@ -99,12 +99,12 @@ export function BottomBar() {
                 <p className="text-[11px] sm:text-xs font-extrabold text-white truncate hover:underline cursor-pointer tracking-wide">
                   {currentTrack.name}
                 </p>
-                <p className="text-[10px] sm:text-[10px] text-slate-400 font-medium truncate hover:text-white cursor-pointer">
+                <p className="text-[9px] sm:text-[10px] text-slate-400 font-medium truncate hover:text-white cursor-pointer">
                   {currentTrack.artist}
                 </p>
               </>
             ) : (
-              <p className="text-[10px] sm:text-[10px] font-black tracking-[1px] text-slate-500 uppercase truncate">
+              <p className="text-[9px] sm:text-[10px] font-black tracking-[1px] text-slate-500 uppercase truncate">
                 NO AUDIO
               </p>
             )}
@@ -192,7 +192,7 @@ export function BottomBar() {
                   <span className="text-[10px] font-mono uppercase tracking-[3px] font-black" style={{ color: activeColor }}>
                     [ PLAYBACK QUEUE ]
                   </span>
-                  <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest">
+                  <span className="text-[9px] font-semibold text-slate-500 uppercase tracking-widest">
                     {tracks.length} tracks
                   </span>
                 </div>

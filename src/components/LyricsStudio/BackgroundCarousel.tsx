@@ -104,7 +104,7 @@ export function BackgroundCarousel() {
               <Repeat size={12} />
               Looping Video Active
             </span>
-            <span className="text-[10px] uppercase font-semibold text-[#7e8999]">Auto-Seamless</span>
+            <span className="text-[9px] uppercase font-semibold text-[#7e8999]">Auto-Seamless</span>
           </div>
         )}
       </div>
@@ -116,7 +116,7 @@ export function BackgroundCarousel() {
             <Sparkles size={12} className="text-accent" />
             Background Blur & Lighting
           </span>
-          <span className="text-[10px] font-mono text-accent font-bold">
+          <span className="text-[9px] font-mono text-accent font-bold">
             Blur: {customBackground.blur ?? 0}px · Dim: {Math.round((customBackground.dim ?? 0) * 100)}%
           </span>
         </div>
@@ -263,7 +263,7 @@ export function BackgroundCarousel() {
                   )}
                 </div>
 
-                <span className="text-[10px] font-mono font-medium text-white/80 uppercase tracking-wider bg-black/60 px-1.5 py-0.5 rounded border border-white/10 w-fit z-10">
+                <span className="text-[9px] font-mono font-medium text-white/80 uppercase tracking-wider bg-black/60 px-1.5 py-0.5 rounded border border-white/10 w-fit z-10">
                   {preset.category}
                 </span>
 

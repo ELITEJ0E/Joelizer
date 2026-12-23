@@ -42,12 +42,10 @@ function resolveMedia(project: CanonicalProjectJson): CanonicalProjectJson {
   project.background.value = bundleUrl(project.background.value) || project.background.value;
   project.background.videoUrl = bundleUrl(project.background.videoUrl) ?? undefined;
   for (const clip of project.videoClips) clip.url = bundleUrl(clip.url) || clip.url;
-  for (const item of project.overlays || []) item.url = bundleUrl(item.url) ?? undefined;
   return project;
 }
 async function loadFonts(project: CanonicalProjectJson): Promise<void> {
-  const families = new Set<string>([project.lyrics.fontFamily, 'Plus Jakarta Sans', 'Inter',
-    ...(project.overlays || []).map(item => item.fontFamily || 'Montserrat')]);
+  const families = new Set<string>([project.lyrics.fontFamily, 'Plus Jakarta Sans', 'Inter']);
   await Promise.all([...families].filter(Boolean).flatMap(family =>
     ['500', '700', '800', '900'].map(weight => document.fonts.load(`${weight} 48px "${family}"`).catch(() => []))));
   await document.fonts.ready;

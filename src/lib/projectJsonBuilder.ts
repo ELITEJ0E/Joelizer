@@ -6,8 +6,6 @@ import { useMVStore } from '../store/useMVStore';
 import { useLyricsVideoStore } from '../store/useLyricsVideoStore';
 import { resolveMVLyricsStyle } from './mvLyricsStyle';
 import { stageAssetIfNeeded } from './assetStaging';
-import { pickClipLook } from './mvClipLook';
-import type { MVOverlayItem } from './mvOverlays';
 import { 
   CanonicalProjectJson, 
   CanonicalLyricLine, 
@@ -41,7 +39,7 @@ export async function buildCanonicalProjectJson(options?: {
   const soundtrackSpeed = exportMode === 'music-video'
     ? Math.max(0.1, Math.min(8, mvStore.soundtrackSpeed ?? 1)) : 1;
   const maxMVClipEnd = exportMode === 'music-video'
-    ? Math.max(0, ...mvStore.timelineClips.map(clip => clip.endTime), ...(mvStore.overlayItems || []).map(item => item.endTime))
+    ? Math.max(0, ...mvStore.timelineClips.map(clip => clip.endTime))
     : 0;
   const maxLyricEnd = Math.max(0, ...(mainStore.lyricsSettings.lines || []).map(line => line.endTime || 0));
   const projectEnd = Math.max(audioDuration / soundtrackSpeed, maxMVClipEnd, maxLyricEnd) || 10;
@@ -169,16 +167,8 @@ export async function buildCanonicalProjectJson(options?: {
       offsetY: clip.offsetY,
       effect: clip.effect || 'none',
       transition: transition.type,
-      transitionDuration: transition.duration,
-      ...pickClipLook(clip)
+      transitionDuration: transition.duration
     });
-  }
-
-  const overlays: MVOverlayItem[] = [];
-  for (const item of exportMode === 'music-video' ? (mvStore.overlayItems || []) : []) {
-    if (item.kind === 'text') { overlays.push({ ...item }); continue; }
-    if (!item.assetId || !mvStore.videoAssets.some(a => a.id === item.assetId)) continue;
-    overlays.push({ ...item, url: await resolveAssetUrl(item.assetId) });
   }
 
   // Typography & background configuration
@@ -303,7 +293,6 @@ export async function buildCanonicalProjectJson(options?: {
       enabled: lyricsVideoStore.showVisualizer ?? (vis.enabled !== false && lyricsVideoStore.selectedTemplateId !== 'cinematic-clean')
     },
     videoClips: canonicalClips,
-    overlays,
     showMVVideo:exportMode!=='music-video'||mvStore.visTrackVisible!==false,
     overlayEffects: exportMode === 'music-video' ? useOverlayEffectsStore.getState().mv : useOverlayEffectsStore.getState().lyrics,
     effects: {

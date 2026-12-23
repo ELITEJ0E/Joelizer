@@ -1,7 +1,4 @@
 import type { OverlaySettings } from '../lib/overlayEffects';
-import type { MVClipLook } from '../lib/mvClipLook';
-import type { MVTransitionType } from '../lib/mvTransitions';
-import type { MVOverlayItem } from '../lib/mvOverlays';
 export type AspectRatioType = '16:9' | '9:16' | '1:1' | '4:5' | '3:4' | '4:3';
 export type ExportResolutionType = '2160p' | '1440p' | '1080p' | '720p' | '360p';
 export type ExportQualityType = 'balanced' | 'high' | 'maximum';
@@ -105,7 +102,7 @@ export interface CanonicalVisualizerConfig {
   enabled?: boolean;
 }
 
-export interface CanonicalVideoClip extends MVClipLook {
+export interface CanonicalVideoClip {
   id: string;
   assetId: string;
   url: string; // Object URL or http URL or base64 data URI
@@ -124,7 +121,7 @@ export interface CanonicalVideoClip extends MVClipLook {
   offsetX?: number;
   offsetY?: number;
   effect?: 'ken-burns-in' | 'ken-burns-out' | 'pan-left' | 'pan-right' | 'pan-up' | 'pan-down' | 'none';
-  transition?: MVTransitionType;
+  transition?: 'cut' | 'fade' | 'dissolve' | 'glitch' | 'crossfade' | 'morph' | 'slide' | 'zoom';
   transitionDuration?: number;
 }
 
@@ -165,8 +162,6 @@ export interface CanonicalProjectJson {
   artwork: CanonicalArtworkConfig;
   visualizer: CanonicalVisualizerConfig;
   videoClips: CanonicalVideoClip[];
-  /** Titles, pictures and picture-in-picture video above the main track. */
-  overlays?: MVOverlayItem[];
   showMVVideo?:boolean;
   effects: CanonicalEffectsConfig;
   overlayEffects?: OverlaySettings;

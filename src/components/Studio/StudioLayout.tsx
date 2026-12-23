@@ -943,7 +943,7 @@ export function StudioLayout() {
           <div className="flex items-center gap-2 px-2 py-1 rounded bg-[#13171e] border border-[#232933] text-[10px] font-mono text-[#9aa2ae]">
             <Activity size={12} className="text-accent" />
             <span className="font-bold text-[#f0f3f6]">{analysis.bpm || 120} BPM</span>
-            <span className="text-[#8a93a1]">•</span>
+            <span className="text-[#5e6877]">•</span>
             <span>{analysis.key || 'C Major'}</span>
           </div>
         </div>
@@ -1134,7 +1134,7 @@ export function StudioLayout() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <span className="text-xs font-semibold text-[#f0f3f6] block">Load Audio Track</span>
-                  <span className="text-[10px] text-[#7e8999] font-mono">Upload file or paste audio URL</span>
+                  <span className="text-[9px] text-[#7e8999] font-mono">Upload file or paste audio URL</span>
                 </div>
               </button>
             </div>
@@ -1150,7 +1150,7 @@ export function StudioLayout() {
                 <FileText size={16} className="text-[#7e8999]" />
                 <div className="text-center">
                   <span className="text-[11px] font-semibold text-[#f0f3f6] block">Upload Lyrics Document</span>
-                  <span className="text-[10px] text-[#8a93a1] font-mono">TXT, LRC, DOCX</span>
+                  <span className="text-[9px] text-[#5e6877] font-mono">TXT, LRC, DOCX</span>
                 </div>
                 <input type="file" accept=".txt,.lrc,.docx" className="hidden" onChange={handleLyricsSelect} />
               </label>
@@ -1185,7 +1185,7 @@ export function StudioLayout() {
             <div className="bg-[#13171e] border border-[#232933] rounded-md p-3 space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-mono font-bold uppercase text-[#7e8999] tracking-wider block">3. Track Intelligence</span>
-                <div className="flex items-center gap-1 text-[10px] font-mono text-[#7e8999]">
+                <div className="flex items-center gap-1 text-[9px] font-mono text-[#7e8999]">
                   <Globe size={10} className="text-accent" />
                   <span>{selectedLanguage}</span>
                 </div>
@@ -1193,22 +1193,22 @@ export function StudioLayout() {
               
               <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
                 <div className="bg-[#0e1115] p-2 rounded border border-[#232933]">
-                  <span className="text-[#8a93a1] block text-[10px] uppercase">TEMPO</span>
+                  <span className="text-[#5e6877] block text-[8px] uppercase">TEMPO</span>
                   <span className="font-bold text-[#f0f3f6]">{analysis.bpm || 120} BPM</span>
                 </div>
 
                 <div className="bg-[#0e1115] p-2 rounded border border-[#232933]">
-                  <span className="text-[#8a93a1] block text-[10px] uppercase">KEY</span>
+                  <span className="text-[#5e6877] block text-[8px] uppercase">KEY</span>
                   <span className="font-bold text-[#f0f3f6]">{analysis.key || 'C Major'}</span>
                 </div>
 
                 <div className="bg-[#0e1115] p-2 rounded border border-[#232933] col-span-2 flex items-center justify-between gap-2">
                   <div>
-                    <span className="text-[#8a93a1] block text-[10px] uppercase">TARGET LANGUAGE</span>
+                    <span className="text-[#5e6877] block text-[8px] uppercase">TARGET LANGUAGE</span>
                     <span className="font-bold text-[#f0f3f6]">{analysis.language && analysis.language !== 'Auto' ? analysis.language : selectedLanguage}</span>
                   </div>
                   <Select value={selectedLanguage} onValueChange={(val) => setSelectedLanguage(val)}>
-                    <SelectTrigger className="h-6 w-28 text-[10px] bg-[#161b22] border-[#2b3442] text-[#f0f3f6]">
+                    <SelectTrigger className="h-6 w-28 text-[9px] bg-[#161b22] border-[#2b3442] text-[#f0f3f6]">
                       <SelectValue placeholder="Language" />
                     </SelectTrigger>
                     <SelectContent className="bg-[#12161c] border-[#232933] text-[#f0f3f6]">
@@ -1234,7 +1234,7 @@ export function StudioLayout() {
               title="Expand Source Sidebar"
             >
               <PanelLeftOpen size={15} className="text-accent" />
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#7e8999] [writing-mode:vertical-lr] rotate-180 py-1">Source</span>
+              <span className="text-[8px] font-mono font-bold uppercase tracking-wider text-[#7e8999] [writing-mode:vertical-lr] rotate-180 py-1">Source</span>
             </button>
           </div>
         )}
@@ -1399,7 +1399,7 @@ export function StudioLayout() {
             {/* Time Overlay */}
             <div className="absolute top-2.5 left-3 bg-[#12161c]/90 border border-[#232933] px-2.5 py-1 rounded text-[11px] font-mono font-medium flex items-center gap-1.5 shadow-sm">
               <span className="text-accent font-bold">{formatLRCStamp(currentTime).replace('[', '').replace(']', '')}</span>
-              <span className="text-[#8a93a1]">/</span>
+              <span className="text-[#5e6877]">/</span>
               <span className="text-[#7e8999]">{formatLRCStamp(audioDuration).replace('[', '').replace(']', '')}</span>
             </div>
 
@@ -1419,7 +1419,7 @@ export function StudioLayout() {
                     )}
                   </div>
                 ) : (
-                  <span className="text-xs text-[#8a93a1] font-mono">[ Instrumental / Silence ]</span>
+                  <span className="text-xs text-[#5e6877] font-mono">[ Instrumental / Silence ]</span>
                 );
               })()}
             </div>
@@ -1515,7 +1515,7 @@ export function StudioLayout() {
             </div>
 
             {/* Zoom shortcuts in timeline */}
-            <div className="flex items-center gap-1 text-[10px] font-mono text-[#7e8999] shrink-0">
+            <div className="flex items-center gap-1 text-[9px] font-mono text-[#7e8999] shrink-0">
               <span>Zoom:</span>
               {[1, 2, 4, 8].map(z => (
                 <button
@@ -1586,11 +1586,11 @@ export function StudioLayout() {
             {/* Sub toolbar: Global Nudge & Space line */}
             <div className="flex items-center justify-between gap-1.5 pt-1.5 border-t border-[#1b212a] text-[10px] font-mono">
               <div className="flex items-center gap-1 text-[#7e8999]">
-                <span className="text-[10px] uppercase font-bold text-[#8a93a1] mr-0.5">Shift All:</span>
+                <span className="text-[9px] uppercase font-bold text-[#5e6877] mr-0.5">Shift All:</span>
                 <button
                   type="button"
                   onClick={() => shiftAllTimestamps(-0.5)}
-                  className="px-1.5 py-0.5 bg-[#181d26] hover:bg-[#222935] border border-[#2b3442] rounded text-[10px] font-mono font-semibold text-[#9aa2ae] hover:text-[#f0f3f6] cursor-pointer transition-colors"
+                  className="px-1.5 py-0.5 bg-[#181d26] hover:bg-[#222935] border border-[#2b3442] rounded text-[9px] font-mono font-semibold text-[#9aa2ae] hover:text-[#f0f3f6] cursor-pointer transition-colors"
                   title="Shift all lines -0.5s"
                 >
                   -0.5s
@@ -1598,7 +1598,7 @@ export function StudioLayout() {
                 <button
                   type="button"
                   onClick={() => shiftAllTimestamps(-0.1)}
-                  className="px-1.5 py-0.5 bg-[#181d26] hover:bg-[#222935] border border-[#2b3442] rounded text-[10px] font-mono font-semibold text-[#9aa2ae] hover:text-[#f0f3f6] cursor-pointer transition-colors"
+                  className="px-1.5 py-0.5 bg-[#181d26] hover:bg-[#222935] border border-[#2b3442] rounded text-[9px] font-mono font-semibold text-[#9aa2ae] hover:text-[#f0f3f6] cursor-pointer transition-colors"
                   title="Shift all lines -0.1s"
                 >
                   -0.1s
@@ -1606,7 +1606,7 @@ export function StudioLayout() {
                 <button
                   type="button"
                   onClick={() => shiftAllTimestamps(0.1)}
-                  className="px-1.5 py-0.5 bg-[#181d26] hover:bg-[#222935] border border-[#2b3442] rounded text-[10px] font-mono font-semibold text-[#9aa2ae] hover:text-[#f0f3f6] cursor-pointer transition-colors"
+                  className="px-1.5 py-0.5 bg-[#181d26] hover:bg-[#222935] border border-[#2b3442] rounded text-[9px] font-mono font-semibold text-[#9aa2ae] hover:text-[#f0f3f6] cursor-pointer transition-colors"
                   title="Shift all lines +0.1s"
                 >
                   +0.1s
@@ -1614,7 +1614,7 @@ export function StudioLayout() {
                 <button
                   type="button"
                   onClick={() => shiftAllTimestamps(0.5)}
-                  className="px-1.5 py-0.5 bg-[#181d26] hover:bg-[#222935] border border-[#2b3442] rounded text-[10px] font-mono font-semibold text-[#9aa2ae] hover:text-[#f0f3f6] cursor-pointer transition-colors"
+                  className="px-1.5 py-0.5 bg-[#181d26] hover:bg-[#222935] border border-[#2b3442] rounded text-[9px] font-mono font-semibold text-[#9aa2ae] hover:text-[#f0f3f6] cursor-pointer transition-colors"
                   title="Shift all lines +0.5s"
                 >
                   +0.5s
@@ -1624,7 +1624,7 @@ export function StudioLayout() {
               <button
                 type="button"
                 onClick={handleInsertSpaceLine}
-                className="px-2 py-0.5 bg-[#181d26] hover:bg-[#222935] border border-[#2b3442] rounded text-[10px] font-mono font-semibold text-accent hover:text-[#f0f3f6] flex items-center gap-1 cursor-pointer transition-colors shrink-0"
+                className="px-2 py-0.5 bg-[#181d26] hover:bg-[#222935] border border-[#2b3442] rounded text-[9px] font-mono font-semibold text-accent hover:text-[#f0f3f6] flex items-center gap-1 cursor-pointer transition-colors shrink-0"
                 title="Insert a clean instrumental / silence spacer line at current playhead"
               >
                 <Plus size={10} />
@@ -1634,7 +1634,7 @@ export function StudioLayout() {
           </div>
 
           {/* Hotkey Helper Bar */}
-          <div className="px-3 py-1.5 bg-[#0e1115] border-b border-[#232933] text-[10px] font-mono text-[#7e8999] flex items-center justify-between overflow-x-auto no-scrollbar gap-2 shrink-0">
+          <div className="px-3 py-1.5 bg-[#0e1115] border-b border-[#232933] text-[9px] font-mono text-[#7e8999] flex items-center justify-between overflow-x-auto no-scrollbar gap-2 shrink-0">
             <span className="flex items-center gap-1 font-bold text-[#9aa2ae] shrink-0">
               <Zap size={10} className="text-accent" /> Quick Sync:
             </span>
@@ -1655,7 +1655,7 @@ export function StudioLayout() {
             className="flex-1 min-h-0 h-0 overflow-y-auto p-2.5 space-y-2 overscroll-contain"
           >
             {lines.length === 0 ? (
-              <div className="text-center text-[#8a93a1] font-mono text-xs py-12">
+              <div className="text-center text-[#5e6877] font-mono text-xs py-12">
                 No lyric lines generated yet. <br />
                 Click <span className="text-accent font-semibold">Generate Transcript</span> above!
               </div>
@@ -1681,7 +1681,7 @@ export function StudioLayout() {
                     <div className="flex items-center justify-between gap-2">
                       {/* Line Badge & Timestamp Input */}
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#181d26] border border-[#2b3442] text-[#9aa2ae]">
+                        <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#181d26] border border-[#2b3442] text-[#9aa2ae]">
                           #{idx + 1}
                         </span>
 
@@ -1722,11 +1722,11 @@ export function StudioLayout() {
                               id: Date.now()
                             });
                           }}
-                          className="px-1.5 py-0.5 bg-[#181d26] hover:bg-[#222935] border border-[#2b3442] hover:border-accent/40 rounded text-[10px] font-mono font-semibold text-accent hover:text-white cursor-pointer transition-colors flex items-center gap-1"
+                          className="px-1.5 py-0.5 bg-[#181d26] hover:bg-[#222935] border border-[#2b3442] hover:border-accent/40 rounded text-[9px] font-mono font-semibold text-accent hover:text-white cursor-pointer transition-colors flex items-center gap-1"
                           title="Set start time to current playhead position (Shortcut: '[')"
                         >
                           <span>Mark Start</span>
-                          <kbd className="text-[10px] bg-black/60 px-1 py-0.5 rounded border border-accent/40 text-accent font-bold">[</kbd>
+                          <kbd className="text-[8px] bg-black/60 px-1 py-0.5 rounded border border-accent/40 text-accent font-bold">[</kbd>
                         </button>
 
                         <button
@@ -1742,17 +1742,17 @@ export function StudioLayout() {
                               id: Date.now()
                             });
                           }}
-                          className="px-1.5 py-0.5 bg-[#181d26] hover:bg-[#222935] border border-[#2b3442] hover:border-white/40 rounded text-[10px] font-mono font-semibold text-[#7e8999] hover:text-[#f0f3f6] cursor-pointer transition-colors flex items-center gap-1"
+                          className="px-1.5 py-0.5 bg-[#181d26] hover:bg-[#222935] border border-[#2b3442] hover:border-white/40 rounded text-[9px] font-mono font-semibold text-[#7e8999] hover:text-[#f0f3f6] cursor-pointer transition-colors flex items-center gap-1"
                           title="Set end time to current playhead position (Shortcut: ']')"
                         >
                           <span>Mark End</span>
-                          <kbd className="text-[10px] bg-black/60 px-1 py-0.5 rounded border border-white/20 text-[#c4cad4] font-bold">]</kbd>
+                          <kbd className="text-[8px] bg-black/60 px-1 py-0.5 rounded border border-white/20 text-[#c4cad4] font-bold">]</kbd>
                         </button>
                         <button
                           type="button"
                           disabled={line.endTimeAuto === true}
                           onClick={e => { e.stopPropagation(); handleClearEnd(line.id); }}
-                          className="px-1.5 py-0.5 bg-[#181d26] hover:bg-[#222935] disabled:opacity-40 disabled:cursor-default border border-[#2b3442] rounded text-[10px] font-mono font-semibold text-[#a9b5c7] hover:text-white cursor-pointer transition-colors"
+                          className="px-1.5 py-0.5 bg-[#181d26] hover:bg-[#222935] disabled:opacity-40 disabled:cursor-default border border-[#2b3442] rounded text-[9px] font-mono font-semibold text-[#a9b5c7] hover:text-white cursor-pointer transition-colors"
                           title="Remove fixed end time; show until next lyric or song end"
                           aria-label={`Clear end time for lyric line ${idx + 1}`}
                         >
@@ -1762,9 +1762,9 @@ export function StudioLayout() {
                     </div>
 
                     {/* Micro-Nudge Row */}
-                    <div className="flex items-center justify-between text-[10px] font-mono text-[#7e8999] pt-1 border-t border-[#232933]">
+                    <div className="flex items-center justify-between text-[9px] font-mono text-[#7e8999] pt-1 border-t border-[#232933]">
                       <div className="flex items-center gap-1">
-                        <span className="text-[#8a93a1] font-semibold text-[10px]">NUDGE:</span>
+                        <span className="text-[#5e6877] font-semibold text-[8px]">NUDGE:</span>
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); handleLineTimeChange(line.id, line.startTime - 0.5); }}
@@ -1941,7 +1941,7 @@ export function StudioLayout() {
             <Repeat size={14} />
             {isLooping && (
               <span
-                className="absolute -top-1 -right-1 w-3 h-3 text-[#0a0c0f] text-[10px] font-bold rounded-full flex items-center justify-center bg-accent"
+                className="absolute -top-1 -right-1 w-3 h-3 text-[#0a0c0f] text-[8px] font-bold rounded-full flex items-center justify-center bg-accent"
               >
                 1
               </span>
@@ -1960,7 +1960,7 @@ export function StudioLayout() {
           {/* Time Counter */}
           <div className="text-[10px] sm:text-[11px] font-mono font-medium flex items-center gap-1.5 bg-[#13171e] border border-[#232933] px-2 py-1 rounded shrink-0">
             <span className="text-accent font-bold">{formatLRCStamp(currentTime).replace('[', '').replace(']', '')}</span>
-            <span className="text-[#8a93a1]">/</span>
+            <span className="text-[#5e6877]">/</span>
             <span className="text-[#7e8999]">{formatLRCStamp(audioDuration).replace('[', '').replace(']', '')}</span>
           </div>
         </div>
@@ -1981,8 +1981,8 @@ export function StudioLayout() {
         {/* Speed & Zoom Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Speed Selector */}
-          <div className="flex items-center gap-0.5 bg-[#13171e] border border-[#232933] rounded p-0.5 text-[10px] sm:text-[10px] font-mono">
-            <span className="text-[#8a93a1] px-1 font-semibold shrink-0 hidden min-[400px]:inline">SPEED</span>
+          <div className="flex items-center gap-0.5 bg-[#13171e] border border-[#232933] rounded p-0.5 text-[9px] sm:text-[10px] font-mono">
+            <span className="text-[#5e6877] px-1 font-semibold shrink-0 hidden min-[400px]:inline">SPEED</span>
             {[0.5, 1.0, 1.5, 2.0].map(s => (
               <button
                 key={s}
@@ -2002,7 +2002,7 @@ export function StudioLayout() {
 
           {/* Zoom Controls */}
           <div className="hidden sm:flex items-center gap-0.5 bg-[#13171e] border border-[#232933] rounded p-0.5 text-[10px] font-mono shrink-0">
-            <span className="text-[#8a93a1] px-1 font-semibold">ZOOM</span>
+            <span className="text-[#5e6877] px-1 font-semibold">ZOOM</span>
             {[1, 2, 4, 8].map(z => (
               <button
                 key={z}
@@ -2053,7 +2053,7 @@ export function StudioLayout() {
               />
             </div>
             
-            <div className="text-[10px] font-mono font-bold text-slate-500 tracking-widest uppercase">
+            <div className="text-[9px] font-mono font-bold text-slate-500 tracking-widest uppercase">
               {progress.percentage}%
             </div>
 
@@ -2136,7 +2136,7 @@ export function StudioLayout() {
                 <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#7e8999]">
                   Select Format:
                 </span>
-                <span className="text-[10px] font-mono text-[#8a93a1]">Standard LRC format recommended</span>
+                <span className="text-[10px] font-mono text-[#5e6877]">Standard LRC format recommended</span>
               </div>
 
               {/* Format Tabs Bar */}
@@ -2163,7 +2163,7 @@ export function StudioLayout() {
                       )}
                     >
                       <span>{fmt.label}</span>
-                      <span className="text-[10px] opacity-60 font-mono">({fmt.badge})</span>
+                      <span className="text-[9px] opacity-60 font-mono">({fmt.badge})</span>
                     </button>
                   );
                 })}
@@ -2177,7 +2177,7 @@ export function StudioLayout() {
                   <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#c4cad4]">
                     {selectedCopyFormat.toUpperCase()} Preview
                   </span>
-                  <span className="text-[10px] text-[#8a93a1] font-mono">
+                  <span className="text-[10px] text-[#5e6877] font-mono">
                     ({lines.length} lines)
                   </span>
                 </div>

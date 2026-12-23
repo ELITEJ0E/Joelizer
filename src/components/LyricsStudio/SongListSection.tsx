@@ -89,7 +89,11 @@ export function SongListSection() {
     const objectUrl = URL.createObjectURL(file);
     const tempAudio = new Audio(objectUrl);
 
+    // Runs once: the timeout is only for files whose length cannot be read.
+    let finalized = false;
     const finalize = (duration: number) => {
+      if (finalized) return;
+      finalized = true;
       const dur = duration && !isNaN(duration) && duration > 0 ? duration : 180;
       setAudio(file, objectUrl, dur, null, {
         name: file.name.replace(/\.[^/.]+$/, ''),
@@ -162,9 +166,9 @@ export function SongListSection() {
       <div className="space-y-1 max-h-[220px] overflow-y-auto pr-0.5 no-scrollbar">
         {tracks.length === 0 ? (
           <div className="py-6 px-3 text-center rounded border border-dashed border-[#232933] bg-[#0e1115]">
-            <Music2 size={20} className="mx-auto text-[#8a93a1] mb-1.5" />
+            <Music2 size={20} className="mx-auto text-[#5e6877] mb-1.5" />
             <p className="text-xs font-semibold text-[#9aa2ae]">No tracks in playlist</p>
-            <p className="text-[10px] text-[#8a93a1] mt-0.5">Click "Import" to add an audio track</p>
+            <p className="text-[10px] text-[#5e6877] mt-0.5">Click "Import" to add an audio track</p>
           </div>
         ) : (
           tracks.map((track, idx) => {
@@ -234,14 +238,14 @@ export function SongListSection() {
                     <div className="flex items-center gap-1 mt-0.5">
                       <button
                         type="submit"
-                        className="px-2 py-0.5 bg-accent text-black font-bold rounded text-[10px] uppercase tracking-wider flex items-center gap-0.5"
+                        className="px-2 py-0.5 bg-accent text-black font-bold rounded text-[9px] uppercase tracking-wider flex items-center gap-0.5"
                       >
                         <Check size={10} strokeWidth={3} /> Save
                       </button>
                       <button
                         type="button"
                         onClick={() => setEditingTrackIndex(null)}
-                        className="px-1.5 py-0.5 bg-white/10 hover:bg-white/20 text-[#c4cad4] rounded text-[10px] uppercase tracking-wider"
+                        className="px-1.5 py-0.5 bg-white/10 hover:bg-white/20 text-[#c4cad4] rounded text-[9px] uppercase tracking-wider"
                       >
                         Cancel
                       </button>
@@ -263,7 +267,7 @@ export function SongListSection() {
                         {track.artist || (track.isUserUploaded ? 'Uploaded' : 'Studio Track')}
                       </span>
                       <span>•</span>
-                      <span className="font-mono text-[10px]">
+                      <span className="font-mono text-[9.5px]">
                         {formatSecs(track.duration)}
                       </span>
                     </div>
@@ -289,7 +293,7 @@ export function SongListSection() {
                       removeTrack(idx);
                     }}
                     title="Remove Track"
-                    className="p-1 text-[#8a93a1] hover:text-[#ff5252] hover:bg-[#ff5252]/10 rounded transition-colors opacity-80 sm:opacity-0 group-hover:opacity-100 cursor-pointer"
+                    className="p-1 text-[#5e6877] hover:text-[#ff5252] hover:bg-[#ff5252]/10 rounded transition-colors opacity-80 sm:opacity-0 group-hover:opacity-100 cursor-pointer"
                   >
                     <Trash2 size={13} />
                   </button>

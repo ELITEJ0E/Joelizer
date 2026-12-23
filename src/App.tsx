@@ -3,24 +3,21 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, lazy, Suspense } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useStore } from './store/useStore';
 import { TopBar } from './components/Editor/TopBar';
 import { KeyboardShortcutsModal } from './components/Shell/KeyboardShortcutsModal';
+import { ExportModal } from './components/Editor/ExportModal';
 import { AudioSourceModal } from './components/Audio/AudioSourceModal';
+import { AudioMasteringLabModal } from './components/Audio/AudioMasteringLabModal';
+import { YouTubeAudioWorkspace } from './components/Audio/YouTubeAudioWorkspace';
+import { DAWLayout } from './components/DAW/DAWLayout';
+import { StudioLayout } from './components/Studio/StudioLayout';
 import { GlobalAudioPlayer } from './components/Audio/GlobalAudioPlayer';
+import { MVStudioLayout } from './components/MVStudio/MVStudioLayout';
+import { LyricsVideoLayout } from './components/LyricsStudio/LyricsVideoLayout';
 import { restoreActiveMVProject } from './lib/mvProjects';
 import { useMVStore } from './store/useMVStore';
-
-// Each studio loads when it is first opened, so the first screen starts faster.
-const ExportModal = lazy(() => import('./components/Editor/ExportModal').then(m => ({ default: m.ExportModal })));
-const AudioMasteringLabModal = lazy(() => import('./components/Audio/AudioMasteringLabModal').then(m => ({ default: m.AudioMasteringLabModal })));
-const YouTubeAudioWorkspace = lazy(() => import('./components/Audio/YouTubeAudioWorkspace').then(m => ({ default: m.YouTubeAudioWorkspace })));
-const DAWLayout = lazy(() => import('./components/DAW/DAWLayout').then(m => ({ default: m.DAWLayout })));
-const StudioLayout = lazy(() => import('./components/Studio/StudioLayout').then(m => ({ default: m.StudioLayout })));
-const MVStudioLayout = lazy(() => import('./components/MVStudio/MVStudioLayout').then(m => ({ default: m.MVStudioLayout })));
-const LyricsVideoLayout = lazy(() => import('./components/LyricsStudio/LyricsVideoLayout').then(m => ({ default: m.LyricsVideoLayout })));
-const StudioLoading = () => <div role="status" className="flex h-full w-full items-center justify-center text-[13px] text-[#8a93a1]">Loading…</div>;
 
 export default function App() {
   const [showExportModal, setShowExportModal] = useState(false);
@@ -132,7 +129,6 @@ export default function App() {
         id="workspace-viewport"
         className="flex-1 bg-[#0e1115] overflow-hidden relative flex flex-col"
       >
-        <Suspense fallback={<StudioLoading />}>
         {activeTab === 'lrc' && (
           <div className="flex-1 h-full w-full min-h-0 overflow-hidden relative animate-in fade-in duration-150 flex flex-col">
             <StudioLayout />
@@ -172,12 +168,11 @@ export default function App() {
             <YouTubeAudioWorkspace />
           </div>
         )}
-        </Suspense>
       </main>
 
       {/* Global Modals */}
       {showExportModal && (
-        <Suspense fallback={null}><ExportModal onClose={() => setShowExportModal(false)} /></Suspense>
+        <ExportModal onClose={() => setShowExportModal(false)} />
       )}
 
       <AudioSourceModal

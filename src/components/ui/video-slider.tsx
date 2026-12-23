@@ -113,7 +113,7 @@ export function VideoSlider({
       {/* Time Hover Preview Tooltip */}
       {(hoverPosition || isDragging) && (
         <div 
-          className="absolute bottom-full mb-2 bg-black/95 border border-white/15 text-white text-[10px] font-mono font-bold tracking-wider py-1 px-2 rounded-md pointer-events-none transition-all duration-75 shadow-2xl z-50 whitespace-nowrap flex flex-col items-center"
+          className="absolute bottom-full mb-2 bg-black/95 border border-white/15 text-white text-[9px] font-mono font-bold tracking-wider py-1 px-2 rounded-md pointer-events-none transition-all duration-75 shadow-2xl z-50 whitespace-nowrap flex flex-col items-center"
           style={{ 
             left: isDragging 
               ? `${max > min ? ((safeValue - min) / (max - min)) * 100 : 0}%` 

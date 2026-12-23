@@ -101,9 +101,6 @@ export async function buildProjectBundle(options: {
   for (const clip of project.videoClips) {
     if (clip.type === 'video' || clip.type === 'image') clip.url = (await pack(clip.url, true))!;
   }
-  for (const item of project.overlays || []) {
-    if (item.kind !== 'text' && item.url) item.url = (await pack(item.url, true))!;
-  }
 
   const stores: BundleStores = {
     main: plainState(useStore.getState(), ['audioFile', 'audioUrl', 'tracks', 'waveformPeaks', 'isPlaying', 'currentTime',

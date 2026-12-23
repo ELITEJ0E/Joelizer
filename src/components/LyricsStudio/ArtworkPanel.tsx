@@ -119,7 +119,7 @@ export function ArtworkPanel() {
             <ImageIcon size={12} className="text-accent" />
             Song Cover Artwork
           </span>
-          <span className="text-[10px] font-mono text-accent font-semibold">
+          <span className="text-[9px] font-mono text-accent font-semibold">
             {currentTrack?.name ? currentTrack.name.slice(0, 18) : 'Track Attached'}
           </span>
         </div>
@@ -151,7 +151,7 @@ export function ArtworkPanel() {
               onChange={handleFileUpload}
               className="hidden"
             />
-            <p className="text-[10px] text-[#7e8999] font-mono">
+            <p className="text-[9px] text-[#7e8999] font-mono">
               PNG, JPG, WebP. Auto-saved to current project.
             </p>
           </div>
@@ -159,7 +159,7 @@ export function ArtworkPanel() {
 
         {/* Quick Sample Preset Covers */}
         <div className="flex flex-col gap-1.5 pt-1">
-          <span className="text-[10px] font-mono text-[#7e8999] uppercase tracking-wider">Quick Preset Covers:</span>
+          <span className="text-[9px] font-mono text-[#7e8999] uppercase tracking-wider">Quick Preset Covers:</span>
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
             {sampleCovers.map((cov, idx) => (
               <button
@@ -257,7 +257,7 @@ export function ArtworkPanel() {
             <button
               type="button"
               onClick={() => updateArtwork({ sizeScale: 1.0 })}
-              className="self-start text-[10px] font-mono text-accent hover:underline cursor-pointer"
+              className="self-start text-[9px] font-mono text-accent hover:underline cursor-pointer"
             >
               Reset to 100%
             </button>

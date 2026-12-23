@@ -106,7 +106,7 @@ export function TypographyPanel() {
               <span>Cinematic Clean</span>
               <Check size={12} />
             </div>
-            <div className="text-[10px] text-[#7e8999] font-sans mt-0.5">Smooth Fade · No Pill · White Text</div>
+            <div className="text-[9px] text-[#7e8999] font-sans mt-0.5">Smooth Fade · No Pill · White Text</div>
           </button>
 
           <button
@@ -115,7 +115,7 @@ export function TypographyPanel() {
             className="p-2.5 rounded-lg border border-[#232933] bg-[#12161c] hover:bg-[#161b22] hover:border-[#384252] text-left transition-all cursor-pointer group"
           >
             <div className="text-xs font-mono font-bold text-[#f0f3f6]">Modern Karaoke</div>
-            <div className="text-[10px] text-[#7e8999] font-sans mt-0.5">Active Glow · Liquid Sweep · 2 Lines</div>
+            <div className="text-[9px] text-[#7e8999] font-sans mt-0.5">Active Glow · Liquid Sweep · 2 Lines</div>
           </button>
         </div>
       </div>
@@ -127,7 +127,7 @@ export function TypographyPanel() {
             <Clock size={12} className="text-accent" />
             Lyric Animation & Transitions
           </span>
-          <span className="text-[10px] font-mono text-accent font-bold uppercase">
+          <span className="text-[9px] font-mono text-accent font-bold uppercase">
             {animationStyle === 'kinetic' ? 'Kinetic Color Pop' : animationStyle === 'fade' ? 'Fade In/Out' : 'Karaoke Highlight'}
           </span>
         </div>
@@ -226,7 +226,7 @@ export function TypographyPanel() {
                     key={curve}
                     type="button"
                     onClick={() => setFadeDurations(fadeInDuration, fadeOutDuration, curve)}
-                    className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase cursor-pointer border ${
+                    className={`px-2 py-0.5 rounded text-[9px] font-mono uppercase cursor-pointer border ${
                       fadeEasing === curve
                         ? 'bg-accent/20 border-accent text-accent font-bold'
                         : 'bg-[#0a0c0f] border-[#232933] text-[#7e8999]'
@@ -281,7 +281,7 @@ export function TypographyPanel() {
                 }`}
               >
                 <div className="text-[11px] font-mono font-bold">{ar.label}</div>
-                <div className="text-[10px] font-mono text-[#7e8999]">{ar.tag}</div>
+                <div className="text-[9px] font-mono text-[#7e8999]">{ar.tag}</div>
               </button>
             );
           })}
@@ -295,7 +295,7 @@ export function TypographyPanel() {
             <Type size={12} className="text-accent" />
             Lyrics Display Lines
           </span>
-          <span className="text-[10px] font-mono text-accent font-semibold">
+          <span className="text-[9px] font-mono text-accent font-semibold">
             {visibleLineCount} {visibleLineCount === 1 ? 'Line' : 'Lines'} {visibleLineCount === 2 ? '(Default)' : ''}
           </span>
         </div>
@@ -315,7 +315,7 @@ export function TypographyPanel() {
                 }`}
               >
                 <div className="text-xs">{count} {count === 1 ? 'Line' : 'Lines'}</div>
-                {count === 2 && <div className="text-[10px] text-accent/80 font-sans">Default</div>}
+                {count === 2 && <div className="text-[8px] text-accent/80 font-sans">Default</div>}
               </button>
             );
           })}
@@ -329,7 +329,7 @@ export function TypographyPanel() {
             <Type size={12} className="text-accent" />
             Curated Font Families
           </span>
-          <span className="text-[10px] font-mono text-accent font-semibold">
+          <span className="text-[9px] font-mono text-accent font-semibold">
             {typo.fontFamily || 'Permanent Marker'}
           </span>
         </div>
@@ -379,7 +379,7 @@ export function TypographyPanel() {
                   {fontItem.family}
                 </div>
 
-                <div className="text-[10px] text-[#8a93a1] truncate">
+                <div className="text-[9px] text-[#5e6877] truncate">
                   {fontItem.description}
                 </div>
               </button>

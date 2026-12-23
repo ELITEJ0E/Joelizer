@@ -6,12 +6,6 @@ import {defineConfig} from 'vite';
 export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss()],
-    build: {
-      rollupOptions: {
-        // render.html is the headless render harness used by colab/render.mjs.
-        input: { main: path.resolve(__dirname, 'index.html'), render: path.resolve(__dirname, 'render.html') },
-      },
-    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
